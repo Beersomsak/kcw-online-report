@@ -288,7 +288,7 @@
       <button data-adm-tab="reports" class="subtab">🗂️ จัดการรายงาน</button>
       <button data-adm-tab="teachers" class="subtab">🔐 ครูและรหัส</button>
       <button data-adm-tab="holidays" class="subtab">📅 วันหยุด</button>
-      <button data-adm-tab="notify" class="subtab">🔔 แจ้งเตือน</button>
+      <button data-adm-tab="notify" class="subtab">📋 ข้อความแจ้งเตือน</button>
       <button data-adm-tab="logs" class="subtab">🧾 บันทึกการใช้งาน</button>
     </div>
   </div>
@@ -374,72 +374,25 @@
     <!-- ===== แจ้งเตือน ===== -->
     <div data-adm-pane="notify" class="hidden space-y-4">
       <div class="card p-4 sm:p-6">
-        <div class="subhead"><span class="dot">1</span>ช่องทางแจ้งเตือน</div>
-        <div class="grid grid-cols-3 gap-2 max-w-xl">
-          <label class="mode-option relative"><input type="radio" name="adm-provider" value=""><span><i>🔕</i>ปิด</span></label>
-          <label class="mode-option relative"><input type="radio" name="adm-provider" value="line"><span><i>💚</i>LINE</span></label>
-          <label class="mode-option relative"><input type="radio" name="adm-provider" value="telegram"><span><i>✈️</i>Telegram</span></label>
-        </div>
-
-        <div id="adm-n-line" class="hidden mt-5 space-y-3">
-          <div class="subhead"><span class="dot">2</span>ตั้งค่า LINE Messaging API</div>
-          <details class="howto"><summary>วิธีขอ Channel access token และ ID กลุ่ม</summary>
-            <ol>
-              <li>สร้าง LINE Official Account ที่ <b>manager.line.biz</b> → ตั้งค่า → เปิดใช้ <b>Messaging API</b></li>
-              <li>ที่ <b>developers.line.biz</b> → Channel → แท็บ Messaging API → <b>Issue</b> Channel access token (long-lived) → คัดลอกมาใส่ช่องด้านล่าง</li>
-              <li>ตั้ง <b>Webhook URL</b> = ลิงก์ Web App ด้านล่าง แล้วเปิด <b>Use webhook</b> · เปิด "Allow bot to join group chats"</li>
-              <li>เชิญบอทเข้ากลุ่มครู แล้วพิมพ์ข้อความอะไรก็ได้ในกลุ่ม 1 ครั้ง → กด "โหลด ID ที่ระบบจับได้" แล้วเลือกกลุ่ม</li>
-              <li>แพ็กเกจฟรีส่งได้ 300 ข้อความ/เดือน (1 ครั้ง = 1 ข้อความต่อกลุ่ม) เพียงพอสำหรับแจ้งเตือนวันละครั้ง</li>
-            </ol>
-          </details>
-          <label class="field"><span class="field-label">Channel access token</span><input id="adm-line-token" type="password" class="input" placeholder="วาง token (เว้นว่าง = ใช้ค่าเดิม)" autocomplete="off"></label>
-          <label class="field"><span class="field-label">ID ผู้รับ (groupId ขึ้นต้น C / userId ขึ้นต้น U)</span><input id="adm-line-to" class="input" placeholder="Cxxxxxxxx..."></label>
-          <div class="flex flex-wrap gap-2 items-center">
-            <button id="adm-line-sources" class="btn-ghost">🔎 โหลด ID ที่ระบบจับได้</button>
-            <span class="text-xs text-slate-500">Webhook URL: <code id="adm-webapp-url" class="bg-slate-100 px-1.5 py-0.5 rounded break-all"></code></span>
-          </div>
-          <div id="adm-line-src-list"></div>
-        </div>
-
-        <div id="adm-n-tg" class="hidden mt-5 space-y-3">
-          <div class="subhead"><span class="dot">2</span>ตั้งค่า Telegram Bot</div>
-          <details class="howto"><summary>วิธีสร้างบอทและหา Chat ID</summary>
-            <ol>
-              <li>ใน Telegram คุยกับ <b>@BotFather</b> → พิมพ์ <code>/newbot</code> → ตั้งชื่อ → ได้ <b>Bot token</b></li>
-              <li>เพิ่มบอทเข้ากลุ่มครู แล้วพิมพ์ข้อความอะไรก็ได้ในกลุ่ม 1 ครั้ง</li>
-              <li>บันทึก token ก่อน แล้วกด "ค้นหา Chat ID" → เลือกกลุ่ม</li>
-            </ol>
-          </details>
-          <label class="field"><span class="field-label">Bot token</span><input id="adm-tg-token" type="password" class="input" placeholder="123456:ABC... (เว้นว่าง = ใช้ค่าเดิม)" autocomplete="off"></label>
-          <label class="field"><span class="field-label">Chat ID</span><input id="adm-tg-chat" class="input" placeholder="-100xxxxxxxxxx"></label>
-          <button id="adm-tg-find" class="btn-ghost">🔎 ค้นหา Chat ID</button>
-          <div id="adm-tg-list"></div>
-        </div>
-
-        <div id="adm-n-common" class="hidden mt-5 space-y-3">
-          <div class="subhead"><span class="dot">3</span>ส่งอัตโนมัติทุกวันทำการ (9–21 ธ.ค. 2569)</div>
-          <div class="grid sm:grid-cols-3 gap-3">
-            <label class="field"><span class="field-label">เวลาส่ง</span><select id="adm-n-hour" class="input"></select></label>
-            <label class="field justify-end"><span class="flex items-center gap-2 input cursor-pointer select-none"><input id="adm-n-auto" type="checkbox" class="w-4 h-4 accent-teal-600"> เปิดส่งอัตโนมัติ</span></label>
-            <label class="field justify-end"><span class="flex items-center gap-2 input cursor-pointer select-none"><input id="adm-n-draft" type="checkbox" class="w-4 h-4 accent-teal-600" checked> รวมครูที่กรอกค้าง</span></label>
-          </div>
-          <p id="adm-n-trigger" class="text-xs"></p>
-        </div>
-
-        <div class="flex flex-wrap gap-2 mt-5">
-          <button id="adm-n-save" class="btn-success">💾 บันทึกการตั้งค่า</button>
-          <button id="adm-n-test" class="btn-ghost">📨 ส่งข้อความทดสอบ</button>
-        </div>
-      </div>
-
-      <div class="card p-4 sm:p-6">
-        <div class="subhead"><span class="dot">▶</span>ส่งแจ้งเตือนตอนนี้</div>
+        <div class="subhead"><span class="dot">📋</span>ข้อความแจ้งเตือนครูที่ยังไม่ส่ง · คัดลอกไปวางในกลุ่ม LINE</div>
         <div class="grid sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
           <label class="field"><span class="field-label">วันที่</span><select id="adm-n-date" class="input"></select></label>
-          <button id="adm-n-preview" class="btn-ghost justify-center py-2.5">👁 ดูข้อความ</button>
-          <button id="adm-n-send" class="btn-primary">📢 ส่งแจ้งเตือน</button>
+          <label class="field justify-end"><span class="flex items-center gap-2 input cursor-pointer select-none"><input id="adm-n-draft" type="checkbox" class="w-4 h-4 accent-teal-600" checked> รวมครูที่กรอกค้าง</span></label>
+          <button id="adm-n-preview" class="btn-ghost justify-center py-2.5">🔄 สร้างข้อความใหม่</button>
         </div>
-        <pre id="adm-n-text" class="hidden mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs whitespace-pre-wrap font-sans max-h-80 overflow-auto"></pre>
+        <textarea id="adm-n-text" rows="14" class="input mt-3 text-sm leading-relaxed font-sans" placeholder="กด &quot;สร้างข้อความใหม่&quot; เพื่อดึงรายชื่อครูที่ยังไม่ส่งล่าสุด"></textarea>
+        <p class="text-xs text-slate-500 mt-1">แก้ไขข้อความในกล่องได้ก่อนคัดลอก</p>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button id="adm-n-copy" class="btn-primary">📋 คัดลอกข้อความ</button>
+          <button id="adm-n-line" class="btn-success">💚 แชร์ไป LINE</button>
+        </div>
+        <details class="howto mt-4"><summary>วิธีส่งในกลุ่ม LINE</summary>
+          <ol>
+            <li>เลือกวันที่ แล้วกด <b>สร้างข้อความใหม่</b> (ระบบดึงรายชื่อล่าสุดตอนกด)</li>
+            <li>กด <b>คัดลอกข้อความ</b> → เปิดกลุ่ม LINE ครู → กดค้างที่ช่องพิมพ์ → <b>วาง</b> → ส่ง</li>
+            <li>บนมือถือกด <b>แชร์ไป LINE</b> ได้เลย → เลือกกลุ่ม → ส่ง</li>
+          </ol>
+        </details>
       </div>
     </div>
 
@@ -544,12 +497,11 @@ function admFillSelects() {
   fillSelect($('#adm-n-date'), opts, null, def);
   fillSelect($('#adm-r-date'), ADM.data.dates.map(d => ({ value: d.value, label: d.label })), 'ทั้งหมด');
   fillSelect($('#adm-t-dept'), [...new Set(ADM.data.teachers.map(t => t.dept))], 'ทั้งหมด');
-  fillSelect($('#adm-n-hour'), Array.from({ length: 13 }, (_, i) => i + 8).map(h => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00 น.` })), null,
-    ADM.data.notify.NOTIFY_HOUR || '15');
 }
 
 function admRenderAll() {
-  admRenderReports(); admRenderTeachers(); admRenderHolidays(); admRenderNotify(); admRenderLogs();
+  admRenderReports(); admRenderTeachers(); admRenderHolidays(); admRenderLogs();
+  $('#adm-n-text').value = '';
   admSwitchTab(ADM.tab);
 }
 
@@ -558,6 +510,7 @@ function admSwitchTab(tab) {
   $$('[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === tab));
   $$('[data-adm-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.admPane !== tab));
   if (tab === 'daily' && !$('#adm-daily-out').innerHTML) admViewDaily();
+  if (tab === 'notify' && !$('#adm-n-text').value) admPreviewReminder();
 }
 
 // ---------- สรุปรายวัน ----------
@@ -702,95 +655,41 @@ async function admSaveHolidays() {
   } catch (e) { alertError(e); }
 }
 
-// ---------- แจ้งเตือน ----------
-function admProvider() { const el = $('input[name="adm-provider"]:checked'); return el ? el.value : ''; }
-
-function admRenderNotify() {
-  const n = ADM.data.notify;
-  const p = n.NOTIFY_PROVIDER || '';
-  $$('input[name="adm-provider"]').forEach(r => { r.checked = r.value === p; });
-  $('#adm-line-token').value = ''; $('#adm-line-token').placeholder = n.LINE_TOKEN ? `บันทึกไว้แล้ว ${n.LINE_TOKEN} (เว้นว่าง = ใช้ค่าเดิม)` : 'วาง Channel access token';
-  $('#adm-line-to').value = n.LINE_TO || '';
-  $('#adm-tg-token').value = ''; $('#adm-tg-token').placeholder = n.TG_TOKEN ? `บันทึกไว้แล้ว ${n.TG_TOKEN} (เว้นว่าง = ใช้ค่าเดิม)` : '123456:ABC...';
-  $('#adm-tg-chat').value = n.TG_CHAT_ID || '';
-  $('#adm-n-auto').checked = !!n.triggerInstalled;
-  $('#adm-n-draft').checked = n.NOTIFY_INCLUDE_DRAFT !== '0';
-  $('#adm-webapp-url').textContent = n.webAppUrl || '(Deploy เป็น Web app ก่อน)';
-  $('#adm-n-trigger').innerHTML = n.triggerInstalled
-    ? `<span class="text-teal-700 font-semibold">● ส่งอัตโนมัติเปิดอยู่ เวลา ${esc(String(n.NOTIFY_HOUR).padStart(2, '0'))}:00 น. (เฉพาะวันทำการ 9–21 ธ.ค.)</span>`
-    : '<span class="text-slate-500">○ ส่งอัตโนมัติปิดอยู่</span>';
-  admToggleProvider();
-}
-
-function admToggleProvider() {
-  const p = admProvider();
-  $('#adm-n-line').classList.toggle('hidden', p !== 'line');
-  $('#adm-n-tg').classList.toggle('hidden', p !== 'telegram');
-  $('#adm-n-common').classList.toggle('hidden', !p);
-}
-
-function admNotifyPayload() {
-  return {
-    NOTIFY_PROVIDER: admProvider(),
-    LINE_TOKEN: $('#adm-line-token').value.trim(), LINE_TO: $('#adm-line-to').value.trim(),
-    TG_TOKEN: $('#adm-tg-token').value.trim(), TG_CHAT_ID: $('#adm-tg-chat').value.trim(),
-    NOTIFY_HOUR: $('#adm-n-hour').value, NOTIFY_INCLUDE_DRAFT: $('#adm-n-draft').checked ? '1' : '0',
-    autoEnabled: $('#adm-n-auto').checked
-  };
-}
-
-async function admSaveNotify(silent) {
-  try {
-    ADM.data.notify = await withLoading('กำลังบันทึกการตั้งค่า...', () => adminApi('adminSaveNotifySettings', admNotifyPayload()));
-    admRenderNotify();
-    if (!silent) toast.fire({ icon: 'success', title: 'บันทึกการตั้งค่าแล้ว' });
-    return true;
-  } catch (e) { alertError(e); return false; }
-}
-
-async function admTestNotify() {
-  if (!(await admSaveNotify(true))) return;
-  try {
-    await withLoading('กำลังส่งข้อความทดสอบ...', () => adminApi('adminTestNotify'));
-    Swal.fire({ icon: 'success', title: 'ส่งข้อความทดสอบแล้ว', text: 'ตรวจสอบในกลุ่ม LINE/Telegram', confirmButtonColor: '#23399b' });
-  } catch (e) { alertError(e, 'ส่งไม่สำเร็จ'); }
+// ---------- ข้อความแจ้งเตือน (คัดลอกไปวางใน LINE) ----------
+function admWebUrl() {
+  if (typeof HAS_GAS !== 'undefined' && HAS_GAS) return '';
+  return /^https:/.test(location.protocol) ? location.origin + location.pathname : '';
 }
 
 async function admPreviewReminder() {
   try {
-    const r = await withLoading('กำลังสร้างข้อความ...', () => adminApi('adminPreviewReminder', $('#adm-n-date').value));
-    $('#adm-n-text').textContent = r.text; $('#adm-n-text').classList.remove('hidden');
+    const r = await withLoading('กำลังสร้างข้อความ...', () =>
+      adminApi('adminPreviewReminder', $('#adm-n-date').value, $('#adm-n-draft').checked, admWebUrl()));
+    $('#adm-n-text').value = r.text;
   } catch (e) { alertError(e); }
 }
 
-async function admSendReminder() {
-  const c = await Swal.fire({ icon: 'question', title: 'ส่งแจ้งเตือนตอนนี้?', text: `ข้อมูลของ${$('#adm-n-date').selectedOptions[0].textContent}`,
-    showCancelButton: true, confirmButtonText: 'ส่ง', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#23399b', reverseButtons: true });
-  if (!c.isConfirmed) return;
+async function admCopyText(text) {
   try {
-    const r = await withLoading('กำลังส่งแจ้งเตือน...', () => adminApi('adminSendReminderNow', $('#adm-n-date').value));
-    $('#adm-n-text').textContent = r.text; $('#adm-n-text').classList.remove('hidden');
-    toast.fire({ icon: 'success', title: 'ส่งแจ้งเตือนแล้ว' });
-  } catch (e) { alertError(e, 'ส่งไม่สำเร็จ'); }
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch (e) { /* ใช้วิธีสำรอง */ }
+  const ta = $('#adm-n-text');
+  ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+  try { return document.execCommand('copy'); } catch (e) { return false; }
 }
 
-async function admFindTelegram() {
-  if ($('#adm-tg-token').value.trim() && !(await admSaveNotify(true))) return;
-  try {
-    const chats = await withLoading('กำลังค้นหา...', () => adminApi('adminTelegramChats'));
-    $('#adm-tg-list').innerHTML = chats.length ? `<div class="flex flex-wrap gap-2">${chats.map(c =>
-      `<button class="btn-sm gray" data-pick-tg="${esc(c.id)}">${esc(c.title || c.id)} <span class="text-slate-400">(${esc(c.type)})</span></button>`).join('')}</div>`
-      : '<p class="text-sm text-amber-700">ไม่พบ chat — พิมพ์ข้อความในกลุ่มที่มีบอทก่อน แล้วลองใหม่</p>';
-  } catch (e) { alertError(e); }
+async function admCopyReminder() {
+  const text = $('#adm-n-text').value.trim();
+  if (!text) return toast.fire({ icon: 'warning', title: 'ยังไม่มีข้อความ · กด "สร้างข้อความใหม่" ก่อน' });
+  if (await admCopyText(text)) toast.fire({ icon: 'success', title: 'คัดลอกแล้ว · ไปวางในกลุ่ม LINE ได้เลย' });
+  else Swal.fire({ icon: 'info', title: 'คัดลอกอัตโนมัติไม่ได้', text: 'เลือกข้อความในกล่องแล้วกดค้าง → คัดลอก', confirmButtonColor: '#23399b' });
 }
 
-async function admLineSources() {
-  await loadAdmin();
-  admSwitchTab('notify');
-  const src = ADM.data.notify.lineSources || [];
-  $('#adm-line-src-list').innerHTML = src.length ? `<div class="flex flex-wrap gap-2">${src.map(s =>
-    `<button class="btn-sm gray" data-pick-line="${esc(s.id)}">${s.type === 'group' ? '👥 กลุ่ม' : s.type === 'room' ? '💬 ห้อง' : '👤 ผู้ใช้'} …${esc(s.id.slice(-6))} <span class="text-slate-400">${esc(s.at)}</span></button>`).join('')}</div>`
-    : '<p class="text-sm text-amber-700">ยังไม่พบ — ตรวจ Webhook URL แล้วพิมพ์ข้อความในกลุ่มที่มีบอท</p>';
+function admShareLine() {
+  const text = $('#adm-n-text').value.trim();
+  if (!text) return toast.fire({ icon: 'warning', title: 'ยังไม่มีข้อความ · กด "สร้างข้อความใหม่" ก่อน' });
+  admCopyText(text);
+  window.open('https://line.me/R/share?text=' + encodeURIComponent(text), '_blank', 'noopener');
 }
 
 // ---------- บันทึกการใช้งาน ----------
@@ -828,15 +727,11 @@ function admBind() {
     if (el.dataset.hName != null) ADM.holidays[+el.dataset.hName].name = el.value;
   });
   $('#adm-h-list').addEventListener('click', e => { const b = e.target.closest('[data-h-del]'); if (b) { ADM.holidays.splice(+b.dataset.hDel, 1); admRenderHolidays(); } });
-  $$('input[name="adm-provider"]').forEach(r => r.addEventListener('change', admToggleProvider));
-  $('#adm-n-save').addEventListener('click', () => admSaveNotify(false));
-  $('#adm-n-test').addEventListener('click', admTestNotify);
   $('#adm-n-preview').addEventListener('click', admPreviewReminder);
-  $('#adm-n-send').addEventListener('click', admSendReminder);
-  $('#adm-tg-find').addEventListener('click', admFindTelegram);
-  $('#adm-line-sources').addEventListener('click', admLineSources);
-  $('#adm-tg-list').addEventListener('click', e => { const b = e.target.closest('[data-pick-tg]'); if (b) $('#adm-tg-chat').value = b.dataset.pickTg; });
-  $('#adm-line-src-list').addEventListener('click', e => { const b = e.target.closest('[data-pick-line]'); if (b) $('#adm-line-to').value = b.dataset.pickLine; });
+  $('#adm-n-date').addEventListener('change', admPreviewReminder);
+  $('#adm-n-draft').addEventListener('change', admPreviewReminder);
+  $('#adm-n-copy').addEventListener('click', admCopyReminder);
+  $('#adm-n-line').addEventListener('click', admShareLine);
 }
 </script>
   </main>

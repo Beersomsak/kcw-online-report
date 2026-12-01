@@ -67,7 +67,6 @@ function adminGetData(token) {
     reports: getReportList(),
     teachers: teachers,
     holidays: Object.keys(hol).sort().map(function (d) { return { date: d, name: hol[d] }; }),
-    notify: getNotifySettingsPublic_(),
     dates: buildDateList_(),
     today: todayStr_(),
     logs: readObjects_(SHEET.ADMIN_LOG).slice(-30).reverse().map(function (r) {

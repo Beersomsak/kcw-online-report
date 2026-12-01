@@ -19,8 +19,7 @@ const API_ALLOW = [
   // ผู้ดูแลระบบ (ตรวจ token admin ภายในทุกฟังก์ชัน)
   'adminGetStatus', 'adminLogin', 'adminGetData', 'adminUnlockOnline',
   'adminResetPin', 'adminSaveHolidays', 'adminGetDailySummary', 'adminGenerateDailyPdf',
-  'adminSaveNotifySettings', 'adminTestNotify', 'adminPreviewReminder', 'adminSendReminderNow',
-  'adminTelegramChats'
+  'adminPreviewReminder'
 ];
 
 function isApiRequest_(body) {

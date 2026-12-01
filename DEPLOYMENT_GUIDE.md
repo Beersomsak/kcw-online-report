@@ -1,5 +1,5 @@
 # คู่มือติดตั้งและใช้งาน: ระบบรายงานการจัดการเรียนการสอนออนไลน์
-### ระหว่างวันที่ 9–21 ธันวาคม 2569 · โรงเรียนกุดชุมวิทยาคม · เวอร์ชัน 1.6
+### ระหว่างวันที่ 9–21 ธันวาคม 2569 · โรงเรียนกุดชุมวิทยาคม · เวอร์ชัน 1.7
 
 | | ลิงก์ |
 |---|---|
@@ -21,7 +21,7 @@ docs/  (หน้าเว็บ)  ──fetch──►  Google Apps Script Web 
 
 - ครูบันทึกรายงานสอนออนไลน์ **ทีละคาบ** ตามตารางสอน (รูป 2–3 รูป/คาบ) → บันทึกครบทุกคาบ → **ยืนยันส่ง** → ระบบสร้าง PDF ให้
 - ครูยืนยันตัวตนด้วยรหัสตัวเลข 4–6 หลักที่ตั้งเองครั้งแรก
-- ผู้ดูแลมีหน้า Admin: สรุปรายวัน (PDF), ปลดล็อกรายงาน, รีเซ็ตรหัส, วันหยุด, แจ้งเตือน LINE/Telegram
+- ผู้ดูแลมีหน้า Admin: สรุปรายวัน (PDF), ปลดล็อกรายงาน, รีเซ็ตรหัส, วันหยุด, ข้อความแจ้งเตือนคัดลอกไปวางใน LINE
 
 ---
 
@@ -33,7 +33,7 @@ docs/  (หน้าเว็บ)  ──fetch──►  Google Apps Script Web 
 | `Api.gs` | JSON API ให้หน้าเว็บ GitHub Pages เรียกใช้ |
 | `PdfService.gs` | สร้าง PDF (HTML → PDF) ฝังรูปและฟอนต์ Sarabun |
 | `AdminService.gs` | หน้าผู้ดูแล: เข้าสู่ระบบ, ปลดล็อก, รีเซ็ตรหัส, วันหยุด, สรุปรายวัน |
-| `NotifyService.gs` | แจ้งเตือน LINE / Telegram, ตั้งเวลาอัตโนมัติ, Webhook LINE |
+| `NotifyService.gs` | สร้างข้อความแจ้งเตือนครูที่ยังไม่ส่ง (คัดลอกไปวางใน LINE) |
 | `Index.html` · `Stylesheet.html` · `JavaScript.html` · `Admin.html` | หน้าเว็บ (ต้นฉบับ) |
 | `PdfTemplate_Online.html` | เทมเพลต PDF รายงานสอนออนไลน์ |
 | `PdfTemplate_Daily.html` | เทมเพลต PDF สรุปรายวัน |
@@ -132,7 +132,7 @@ ROOT/
    → **Commit changes**
 2. (ครั้งแรกเท่านั้น) repo → **Settings → Pages** → **Deploy from a branch** → `main` / **`/docs`** → Save
 3. รอ 1–2 นาที → เปิด <https://beersomsak.github.io/kcw-online-report/>
-4. (เลือกได้) ให้ลิงก์ในข้อความแจ้งเตือนชี้ GitHub Pages: Apps Script → ⚙️ Project Settings → **Script properties** → เพิ่ม `WEB_URL` = ลิงก์ GitHub Pages
+4. ลิงก์ท้ายข้อความแจ้งเตือน = ลิงก์หน้าเว็บที่ผู้ดูแลเปิดอยู่ (GitHub Pages) อัตโนมัติ
 
 > ทำไมใช้ GitHub Pages: ลิงก์ `script.google.com` เปิดไม่ได้ในเครื่องที่ล็อกอิน Google หลายบัญชี, ในแอป LINE/Facebook, และ Safari บางเครื่อง — GitHub Pages ไม่ต้องล็อกอิน Google เปิดได้ทุกเครื่อง
 > ลิงก์ Apps Script เดิมยังใช้ได้ (สำรอง)
@@ -194,25 +194,19 @@ ROOT/
 | 🗂️ จัดการรายงาน | **ปลดล็อก** รายงานที่ส่งแล้วให้กลับเป็นร่าง (ระบุเหตุผล · PDF เดิมไปถังขยะ) |
 | 🔐 ครูและรหัส | ดูว่าใครตั้งรหัสแล้ว · **รีเซ็ตรหัส** |
 | 📅 วันหยุด | เพิ่ม/ลบวันหยุด (ฟอร์มเลือกวันหยุดไม่ได้ · หน้าติดตามไม่นับ) |
-| 🔔 แจ้งเตือน | ตั้งค่า LINE/Telegram · ทดสอบ · ดูข้อความ · ส่งทันที · ส่งอัตโนมัติทุกวันทำการ |
+| 📋 ข้อความแจ้งเตือน | สร้างข้อความรายชื่อครูที่ยังไม่ส่ง · **คัดลอก** ไปวางในกลุ่ม LINE · แชร์ไป LINE (มือถือ) |
 | 🧾 บันทึกการใช้งาน | 30 รายการล่าสุด |
 
 รีเซ็ตรหัสจากชีตก็ได้: ชีต `Teachers` → เลือกแถว → เมนู **รีเซ็ตรหัสครู**
 
-### ตั้งค่าแจ้งเตือน
-**LINE (Messaging API — LINE Notify ปิดบริการแล้ว)**
-1. สร้าง LINE Official Account ที่ manager.line.biz → เปิด Messaging API
-2. developers.line.biz → Channel → Messaging API → Issue **Channel access token (long-lived)**
-3. **Webhook URL** = Web app URL (`…/exec`) → เปิด Use webhook · เปิด Allow bot to join group chats
-4. เชิญบอทเข้ากลุ่มครู → พิมพ์ในกลุ่ม 1 ครั้ง → หน้า Admin **โหลด ID ที่ระบบจับได้** → เลือกกลุ่ม
-5. วาง token → บันทึก → ทดสอบส่ง (ฟรี 300 ข้อความ/เดือน)
+### ส่งข้อความแจ้งเตือนในกลุ่ม LINE
+1. หน้าผู้ดูแล → แท็บ **📋 ข้อความแจ้งเตือน** → ระบบสร้างข้อความให้ทันที
+2. เลือก **วันที่** · ติ๊ก/ไม่ติ๊ก **รวมครูที่กรอกค้าง** → ข้อความอัปเดตเอง (หรือกด **สร้างข้อความใหม่** เพื่อดึงรายชื่อล่าสุด)
+3. แก้ข้อความในกล่องได้ (เช่น เติมคำทักทาย)
+4. กด **📋 คัดลอกข้อความ** → เปิดกลุ่ม LINE ครู → กดค้างช่องพิมพ์ → **วาง** → ส่ง
+5. บนมือถือ: กด **💚 แชร์ไป LINE** → เลือกกลุ่ม → ส่ง
 
-**Telegram**
-1. @BotFather → `/newbot` → ได้ Bot token
-2. เพิ่มบอทเข้ากลุ่ม → พิมพ์ 1 ครั้ง
-3. วาง token → บันทึก → **ค้นหา Chat ID** → เลือกกลุ่ม → บันทึก → ทดสอบส่ง
-
-ข้อความ: วันที่, ส่งแล้ว/ทั้งหมด, รายชื่อครูที่ยังไม่ส่ง (และกรอกค้าง) แยกกลุ่มสาระ + ลิงก์ระบบ · ส่งอัตโนมัติเฉพาะวันทำการ 9–21 ธ.ค. ที่ไม่ใช่วันหยุด
+ข้อความ: วันที่, ส่งแล้ว/ทั้งหมด (%), รายชื่อครูที่ยังไม่ส่ง (และกรอกค้าง) แยกกลุ่มสาระ + ลิงก์ระบบ · ไม่ต้องตั้งค่า token/บอทใด ๆ
 
 ---
 
@@ -223,7 +217,12 @@ ROOT/
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (URL เดิม → ไม่ต้องแก้ `config.js`)
 3. หน้าเว็บ GitHub Pages อัปเดตแล้ว (push จากเครื่องผู้พัฒนา) — ถ้าเปิดแล้วยังเห็นแบบเก่า ให้รีเฟรช / รอ 10 นาที
 
-> กด **New deployment** จะได้ URL ใหม่ → ต้องแก้ `docs/config.js` และ Webhook LINE ด้วย
+> กด **New deployment** จะได้ URL ใหม่ → ต้องแก้ `docs/config.js` ด้วย
+
+### อัปเดตเป็น v1.7 (แจ้งเตือนแบบคัดลอกข้อความ)
+1. วางทับ `NotifyService.gs` `Api.gs` `AdminService.gs` `Admin` → Deploy **New version**
+2. เปิดแท็บ **📋 ข้อความแจ้งเตือน** ครั้งแรก ระบบลบตัวตั้งเวลาส่งอัตโนมัติและ token LINE/Telegram เดิมให้เอง
+3. (เลือกได้) LINE Official Account / บอท Telegram ที่เคยสร้าง ลบทิ้งได้ · ปิด Webhook ใน developers.line.biz
 
 ### อัปเดตเป็น v1.6 (ตัดทัศนศึกษา) — ทำเพิ่ม
 1. Apps Script: **ลบไฟล์** `PdfTemplate_FieldTrip` (คลิก ⋮ ข้างชื่อไฟล์ → Delete)
@@ -276,7 +275,8 @@ ROOT/
 
 | เวอร์ชัน | เปลี่ยนแปลง | ไฟล์ที่ต้องวางทับใน Apps Script |
 |---|---|---|
-| **1.6** | **ตัดระบบทัศนศึกษาออกทั้งหมด** (หน้าเว็บ, API, PDF, หน้าผู้ดูแล, สรุปรายวัน, หน้าติดตาม) และตัดชีต `Classrooms` ที่ใช้เฉพาะทัศนศึกษา | `Code.gs` `Api.gs` `PdfService.gs` `AdminService.gs` `PdfTemplate_Daily` `Index` `JavaScript` `Stylesheet` `Admin` · **ลบ** `PdfTemplate_FieldTrip` |
+| **1.7** | **แจ้งเตือนแบบคัดลอกข้อความไปวางใน LINE** แทนส่งอัตโนมัติผ่าน LINE Messaging API / Telegram (ตัดการตั้งค่า token, บอท, Webhook, ตัวตั้งเวลา) | `NotifyService.gs` `Api.gs` `AdminService.gs` `Admin` |
+| 1.6 | **ตัดระบบทัศนศึกษาออกทั้งหมด** (หน้าเว็บ, API, PDF, หน้าผู้ดูแล, สรุปรายวัน, หน้าติดตาม) และตัดชีต `Classrooms` ที่ใช้เฉพาะทัศนศึกษา | `Code.gs` `Api.gs` `PdfService.gs` `AdminService.gs` `PdfTemplate_Daily` `Index` `JavaScript` `Stylesheet` `Admin` · **ลบ** `PdfTemplate_FieldTrip` |
 | 1.5 | PDF ดีไซน์ใหม่สีสดใส, รูปจัดกึ่งกลาง, ลงนาม 2 คน · ปิดเมนูทัศนศึกษา · บันทึกเร็วขึ้น · เมนูล้างแคชตารางสอน | `Code.gs` `Api.gs` `PdfService.gs` `PdfTemplate_Online` `Index` `JavaScript` `Admin` |
 | 1.4 | หน้าเว็บบน GitHub Pages · รองรับ Android/iPhone/iPad/PC · ติดตั้งเป็นแอป · แจ้งเตือนเน็ตหลุด | เพิ่ม `Api.gs` · `Code.gs` `NotifyService.gs` `Index` `JavaScript` `Stylesheet` |
 | 1.3 | หน้าผู้ดูแลระบบ, PDF สรุปรายวัน, ปลดล็อก, แจ้งเตือน LINE/Telegram · ชื่อวิชาจาก Excel คำสั่งสอน | เพิ่ม `AdminService.gs` `NotifyService.gs` `Admin` `PdfTemplate_Daily` |
