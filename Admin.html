@@ -1,0 +1,589 @@
+<!-- ===================== PAGE 4: ADMIN ===================== -->
+<section id="page-admin" class="hidden">
+  <div class="admin-hero card p-4 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="section-head">
+        <span class="step-no admin-badge">🛡️</span>
+        <div>
+          <h2 class="section-title">ผู้ดูแลระบบ</h2>
+          <p class="section-sub">สรุปรายวัน · จัดการรายงาน · รหัสครู · วันหยุด · แจ้งเตือน</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="adm-reload" class="btn-ghost hidden">🔄 โหลดใหม่</button>
+        <button id="adm-logout" class="btn-ghost hidden">🚪 ออกจากระบบผู้ดูแล</button>
+      </div>
+    </div>
+    <div id="adm-tabs" class="subtabs mt-4 hidden">
+      <button data-adm-tab="daily" class="subtab active">📄 สรุปรายวัน</button>
+      <button data-adm-tab="reports" class="subtab">🗂️ จัดการรายงาน</button>
+      <button data-adm-tab="teachers" class="subtab">🔐 ครูและรหัส</button>
+      <button data-adm-tab="holidays" class="subtab">📅 วันหยุด</button>
+      <button data-adm-tab="notify" class="subtab">🔔 แจ้งเตือน</button>
+      <button data-adm-tab="logs" class="subtab">🧾 บันทึกการใช้งาน</button>
+    </div>
+  </div>
+
+  <div id="adm-locked" class="card empty-state mt-4">
+    <div class="ico">🔒</div>
+    <div class="font-head font-semibold text-lg text-brand-900">ส่วนนี้สำหรับผู้ดูแลระบบ</div>
+    <p class="text-sm text-slate-500 mt-1 mb-4">กรอกรหัสผู้ดูแลเพื่อเข้าใช้งาน</p>
+    <button id="adm-login" class="btn-primary">เข้าสู่ระบบผู้ดูแล</button>
+  </div>
+
+  <div id="adm-body" class="hidden mt-4">
+
+    <!-- ===== สรุปรายวัน ===== -->
+    <div data-adm-pane="daily" class="space-y-4">
+      <div class="card p-4 sm:p-6">
+        <div class="grid sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
+          <label class="field"><span class="field-label">วันที่</span><select id="adm-daily-date" class="input"></select></label>
+          <button id="adm-daily-view" class="btn-ghost justify-center py-2.5">👁 ดูสรุป</button>
+          <button id="adm-daily-pdf" class="btn-primary">📄 สร้าง PDF สรุปรายวัน</button>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">PDF สำหรับเสนอผู้อำนวยการ: สรุปรายกลุ่มสาระ, รูปแบบการสอน, ทัศนศึกษา, รายชื่อครูที่ยังไม่ส่ง · นับนักเรียนเฉพาะรายงานที่ส่งสมบูรณ์</p>
+        <div id="adm-daily-pdf-links" class="mt-3"></div>
+      </div>
+      <div id="adm-daily-out"></div>
+    </div>
+
+    <!-- ===== จัดการรายงาน ===== -->
+    <div data-adm-pane="reports" class="hidden space-y-4">
+      <div class="card p-4 sm:p-6">
+        <p class="text-sm text-slate-600 mb-3"><b>ปลดล็อก</b> รายงานสอนออนไลน์ที่ส่งสมบูรณ์แล้ว → กลับเป็นร่าง ให้ครูแก้ไขและกดยืนยันส่งใหม่ (PDF เดิมถูกย้ายไปถังขยะ) · <b>ลบ</b> รายงานทัศนศึกษาที่ผิด ให้ครูบันทึกใหม่</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <label class="field"><span class="field-label">ค้นหาชื่อครู</span><input id="adm-r-q" type="search" class="input" placeholder="พิมพ์ชื่อ..."></label>
+          <label class="field"><span class="field-label">วันที่</span><select id="adm-r-date" class="input"></select></label>
+          <label class="field"><span class="field-label">ประเภท</span>
+            <select id="adm-r-type" class="input"><option value="">ทั้งหมด</option><option value="ONLINE">สอนออนไลน์</option><option value="FIELDTRIP">ทัศนศึกษา</option></select></label>
+          <label class="field"><span class="field-label">สถานะ</span>
+            <select id="adm-r-status" class="input"><option value="">ทั้งหมด</option><option value="COMPLETED">สมบูรณ์</option><option value="DRAFT">ร่าง</option></select></label>
+        </div>
+      </div>
+      <div class="card overflow-hidden"><div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-brand-900 text-white"><tr>
+            <th class="th">วันที่</th><th class="th">ประเภท</th><th class="th">ชื่อครู</th><th class="th">รายละเอียด</th><th class="th text-center">สถานะ</th><th class="th text-center">จัดการ</th>
+          </tr></thead>
+          <tbody id="adm-r-body"></tbody>
+        </table>
+      </div></div>
+    </div>
+
+    <!-- ===== ครูและรหัส ===== -->
+    <div data-adm-pane="teachers" class="hidden space-y-4">
+      <div id="adm-t-summary" class="grid grid-cols-3 gap-3"></div>
+      <div class="card p-4 sm:p-6">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <label class="field"><span class="field-label">ค้นหาชื่อครู</span><input id="adm-t-q" type="search" class="input" placeholder="พิมพ์ชื่อ..."></label>
+          <label class="field"><span class="field-label">กลุ่มสาระฯ</span><select id="adm-t-dept" class="input"></select></label>
+          <label class="field"><span class="field-label">สถานะรหัส</span>
+            <select id="adm-t-pin" class="input"><option value="">ทั้งหมด</option><option value="1">ตั้งรหัสแล้ว</option><option value="0">ยังไม่ตั้งรหัส</option></select></label>
+        </div>
+        <p class="text-xs text-slate-500 mt-3">รีเซ็ตรหัส = ล้างรหัสเดิม ครูตั้งรหัสใหม่ได้ทันทีเมื่อเลือกชื่อครั้งถัดไป · ผู้ดูแลไม่เห็นรหัสจริงของครู</p>
+      </div>
+      <div class="card overflow-hidden"><div class="overflow-x-auto max-h-[65vh]">
+        <table class="w-full text-sm">
+          <thead class="bg-brand-900 text-white sticky top-0"><tr>
+            <th class="th">รหัส</th><th class="th">ชื่อครู</th><th class="th">กลุ่มสาระฯ</th><th class="th text-center">สถานะรหัส</th><th class="th text-center">จัดการ</th>
+          </tr></thead>
+          <tbody id="adm-t-body"></tbody>
+        </table>
+      </div></div>
+    </div>
+
+    <!-- ===== วันหยุด ===== -->
+    <div data-adm-pane="holidays" class="hidden">
+      <div class="card p-4 sm:p-6">
+        <p class="text-sm text-slate-600">วันหยุดเลือกไม่ได้ในฟอร์มสอนออนไลน์ และไม่นับในหน้าติดตาม/การแจ้งเตือน</p>
+        <div id="adm-h-list" class="space-y-2 mt-4"></div>
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button id="adm-h-add" class="btn-outline">＋ เพิ่มวันหยุด</button>
+          <button id="adm-h-save" class="btn-success">💾 บันทึกวันหยุด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== แจ้งเตือน ===== -->
+    <div data-adm-pane="notify" class="hidden space-y-4">
+      <div class="card p-4 sm:p-6">
+        <div class="subhead"><span class="dot">1</span>ช่องทางแจ้งเตือน</div>
+        <div class="grid grid-cols-3 gap-2 max-w-xl">
+          <label class="mode-option relative"><input type="radio" name="adm-provider" value=""><span><i>🔕</i>ปิด</span></label>
+          <label class="mode-option relative"><input type="radio" name="adm-provider" value="line"><span><i>💚</i>LINE</span></label>
+          <label class="mode-option relative"><input type="radio" name="adm-provider" value="telegram"><span><i>✈️</i>Telegram</span></label>
+        </div>
+
+        <div id="adm-n-line" class="hidden mt-5 space-y-3">
+          <div class="subhead"><span class="dot">2</span>ตั้งค่า LINE Messaging API</div>
+          <details class="howto"><summary>วิธีขอ Channel access token และ ID กลุ่ม</summary>
+            <ol>
+              <li>สร้าง LINE Official Account ที่ <b>manager.line.biz</b> → ตั้งค่า → เปิดใช้ <b>Messaging API</b></li>
+              <li>ที่ <b>developers.line.biz</b> → Channel → แท็บ Messaging API → <b>Issue</b> Channel access token (long-lived) → คัดลอกมาใส่ช่องด้านล่าง</li>
+              <li>ตั้ง <b>Webhook URL</b> = ลิงก์ Web App ด้านล่าง แล้วเปิด <b>Use webhook</b> · เปิด "Allow bot to join group chats"</li>
+              <li>เชิญบอทเข้ากลุ่มครู แล้วพิมพ์ข้อความอะไรก็ได้ในกลุ่ม 1 ครั้ง → กด "โหลด ID ที่ระบบจับได้" แล้วเลือกกลุ่ม</li>
+              <li>แพ็กเกจฟรีส่งได้ 300 ข้อความ/เดือน (1 ครั้ง = 1 ข้อความต่อกลุ่ม) เพียงพอสำหรับแจ้งเตือนวันละครั้ง</li>
+            </ol>
+          </details>
+          <label class="field"><span class="field-label">Channel access token</span><input id="adm-line-token" type="password" class="input" placeholder="วาง token (เว้นว่าง = ใช้ค่าเดิม)" autocomplete="off"></label>
+          <label class="field"><span class="field-label">ID ผู้รับ (groupId ขึ้นต้น C / userId ขึ้นต้น U)</span><input id="adm-line-to" class="input" placeholder="Cxxxxxxxx..."></label>
+          <div class="flex flex-wrap gap-2 items-center">
+            <button id="adm-line-sources" class="btn-ghost">🔎 โหลด ID ที่ระบบจับได้</button>
+            <span class="text-xs text-slate-500">Webhook URL: <code id="adm-webapp-url" class="bg-slate-100 px-1.5 py-0.5 rounded break-all"></code></span>
+          </div>
+          <div id="adm-line-src-list"></div>
+        </div>
+
+        <div id="adm-n-tg" class="hidden mt-5 space-y-3">
+          <div class="subhead"><span class="dot">2</span>ตั้งค่า Telegram Bot</div>
+          <details class="howto"><summary>วิธีสร้างบอทและหา Chat ID</summary>
+            <ol>
+              <li>ใน Telegram คุยกับ <b>@BotFather</b> → พิมพ์ <code>/newbot</code> → ตั้งชื่อ → ได้ <b>Bot token</b></li>
+              <li>เพิ่มบอทเข้ากลุ่มครู แล้วพิมพ์ข้อความอะไรก็ได้ในกลุ่ม 1 ครั้ง</li>
+              <li>บันทึก token ก่อน แล้วกด "ค้นหา Chat ID" → เลือกกลุ่ม</li>
+            </ol>
+          </details>
+          <label class="field"><span class="field-label">Bot token</span><input id="adm-tg-token" type="password" class="input" placeholder="123456:ABC... (เว้นว่าง = ใช้ค่าเดิม)" autocomplete="off"></label>
+          <label class="field"><span class="field-label">Chat ID</span><input id="adm-tg-chat" class="input" placeholder="-100xxxxxxxxxx"></label>
+          <button id="adm-tg-find" class="btn-ghost">🔎 ค้นหา Chat ID</button>
+          <div id="adm-tg-list"></div>
+        </div>
+
+        <div id="adm-n-common" class="hidden mt-5 space-y-3">
+          <div class="subhead"><span class="dot">3</span>ส่งอัตโนมัติทุกวันทำการ (9–21 ธ.ค. 2569)</div>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <label class="field"><span class="field-label">เวลาส่ง</span><select id="adm-n-hour" class="input"></select></label>
+            <label class="field justify-end"><span class="flex items-center gap-2 input cursor-pointer select-none"><input id="adm-n-auto" type="checkbox" class="w-4 h-4 accent-teal-600"> เปิดส่งอัตโนมัติ</span></label>
+            <label class="field justify-end"><span class="flex items-center gap-2 input cursor-pointer select-none"><input id="adm-n-draft" type="checkbox" class="w-4 h-4 accent-teal-600" checked> รวมครูที่กรอกค้าง</span></label>
+          </div>
+          <p id="adm-n-trigger" class="text-xs"></p>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-5">
+          <button id="adm-n-save" class="btn-success">💾 บันทึกการตั้งค่า</button>
+          <button id="adm-n-test" class="btn-ghost">📨 ส่งข้อความทดสอบ</button>
+        </div>
+      </div>
+
+      <div class="card p-4 sm:p-6">
+        <div class="subhead"><span class="dot">▶</span>ส่งแจ้งเตือนตอนนี้</div>
+        <div class="grid sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
+          <label class="field"><span class="field-label">วันที่</span><select id="adm-n-date" class="input"></select></label>
+          <button id="adm-n-preview" class="btn-ghost justify-center py-2.5">👁 ดูข้อความ</button>
+          <button id="adm-n-send" class="btn-primary">📢 ส่งแจ้งเตือน</button>
+        </div>
+        <pre id="adm-n-text" class="hidden mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs whitespace-pre-wrap font-sans max-h-80 overflow-auto"></pre>
+      </div>
+    </div>
+
+    <!-- ===== บันทึกการใช้งาน ===== -->
+    <div data-adm-pane="logs" class="hidden">
+      <div class="card overflow-hidden"><div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-brand-900 text-white"><tr><th class="th">เวลา</th><th class="th">การกระทำ</th><th class="th">รายละเอียด</th></tr></thead>
+          <tbody id="adm-log-body"></tbody>
+        </table>
+      </div></div>
+      <p class="text-xs text-slate-500 mt-2">แสดง 30 รายการล่าสุด · ดูทั้งหมดในชีต Admin_Log</p>
+    </div>
+  </div>
+</section>
+
+<script>
+/* =========================================================
+ * ADMIN PAGE
+ * ========================================================= */
+const ADM_KEY = 'kcw_admin_v1';
+const ADM = { token: null, exp: 0, data: null, tab: 'daily', bound: false, holidays: [] };
+try { Object.assign(ADM, JSON.parse(sessionStorage.getItem(ADM_KEY) || '{}')); } catch (e) { /* ignore */ }
+
+const ACTION_LABEL = {
+  ADMIN_LOGIN: 'เข้าสู่ระบบผู้ดูแล', SET_ADMIN_PASSWORD: 'ตั้งรหัสผู้ดูแล', UNLOCK_ONLINE: 'ปลดล็อกรายงาน', DELETE_FIELDTRIP: 'ลบรายงานทัศนศึกษา',
+  RESET_PIN: 'รีเซ็ตรหัสครู', SAVE_HOLIDAYS: 'บันทึกวันหยุด', DAILY_PDF: 'สร้าง PDF สรุปรายวัน', SAVE_NOTIFY: 'ตั้งค่าแจ้งเตือน',
+  TEST_NOTIFY: 'ทดสอบแจ้งเตือน', SEND_REMINDER: 'ส่งแจ้งเตือน', AUTO_REMINDER: 'แจ้งเตือนอัตโนมัติ', AUTO_REMINDER_ERROR: 'แจ้งเตือนอัตโนมัติล้มเหลว'
+};
+
+function admValid() { return !!ADM.token && ADM.exp > Date.now() + 60000; }
+function admSave() { try { sessionStorage.setItem(ADM_KEY, JSON.stringify({ token: ADM.token, exp: ADM.exp })); } catch (e) { /* ignore */ } }
+function admClear() { ADM.token = null; ADM.exp = 0; ADM.data = null; try { sessionStorage.removeItem(ADM_KEY); } catch (e) { /* ignore */ } admShowLocked(true); }
+
+function admShowLocked(locked) {
+  $('#adm-locked').classList.toggle('hidden', !locked);
+  $('#adm-body').classList.toggle('hidden', locked);
+  ['#adm-tabs', '#adm-logout', '#adm-reload'].forEach(s => $(s).classList.toggle('hidden', locked));
+}
+
+async function adminApi(fn, ...args) {
+  try { return await api(fn, ADM.token, ...args); }
+  catch (e) {
+    if (/^AUTH:/.test(errMsg(e))) { admClear(); toast.fire({ icon: 'warning', title: 'หมดเวลาเข้าสู่ระบบผู้ดูแล' }); throw new Error('CANCEL'); }
+    throw e;
+  }
+}
+
+async function openAdmin() {
+  admBind();
+  if (admValid()) { admShowLocked(false); if (!ADM.data) await loadAdmin(); return; }
+  admShowLocked(true);
+  await adminLoginFlow();
+}
+
+async function adminLoginFlow() {
+  let st;
+  try { st = await withLoading('กำลังตรวจสอบ...', () => api('adminGetStatus')); } catch (e) { return alertError(e); }
+  if (!st.hasPassword) {
+    return Swal.fire({ icon: 'info', title: 'ยังไม่ได้ตั้งรหัสผู้ดูแล',
+      html: 'เจ้าของ Google Sheet ต้องตั้งรหัสก่อน:<br><b>เปิดชีต → เมนู ระบบรายงานออนไลน์ → ตั้ง/เปลี่ยนรหัสผู้ดูแลระบบ</b>', confirmButtonColor: '#23399b' });
+  }
+  if (st.lockedMinutes) return alertWarn(`ใส่รหัสผิดหลายครั้ง กรุณารออีก ${st.lockedMinutes} นาที`, 'ถูกล็อกชั่วคราว');
+  const r = await Swal.fire({
+    title: 'เข้าสู่ระบบผู้ดูแล', icon: 'question',
+    input: 'password', inputPlaceholder: 'รหัสผู้ดูแลระบบ', inputAttributes: { autocomplete: 'current-password' },
+    showCancelButton: true, confirmButtonText: 'เข้าสู่ระบบ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#23399b', reverseButtons: true,
+    showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
+    preConfirm: async pw => {
+      if (!pw) { Swal.showValidationMessage('กรุณากรอกรหัส'); return false; }
+      try { return await api('adminLogin', pw); } catch (e) { Swal.showValidationMessage(errMsg(e)); return false; }
+    }
+  });
+  if (!r.isConfirmed || !r.value) return;
+  ADM.token = r.value.token; ADM.exp = r.value.expiresAt; admSave();
+  admShowLocked(false);
+  await loadAdmin();
+}
+
+async function loadAdmin() {
+  try {
+    ADM.data = await withLoading('กำลังโหลดข้อมูลผู้ดูแล...', () => adminApi('adminGetData'));
+    ADM.holidays = ADM.data.holidays.map(h => Object.assign({}, h));
+    admFillSelects();
+    admRenderAll();
+  } catch (e) { alertError(e); }
+}
+
+function admWorkdays() { return ADM.data.dates.filter(d => !d.isWeekend); }
+function admDefaultDate() {
+  const w = admWorkdays().filter(d => !d.isHoliday);
+  const t = w.find(d => d.value === ADM.data.today);
+  if (t) return t.value;
+  const past = w.filter(d => d.value < ADM.data.today);
+  return (past.length ? past[past.length - 1] : w[0]).value;
+}
+
+function admFillSelects() {
+  const opts = admWorkdays().map(d => ({ value: d.value, label: d.label + (d.isHoliday ? ` (หยุด: ${d.holidayName})` : ''), disabled: d.isHoliday }));
+  const def = admDefaultDate();
+  fillSelect($('#adm-daily-date'), opts, null, def);
+  fillSelect($('#adm-n-date'), opts, null, def);
+  fillSelect($('#adm-r-date'), ADM.data.dates.map(d => ({ value: d.value, label: d.label })), 'ทั้งหมด');
+  fillSelect($('#adm-t-dept'), [...new Set(ADM.data.teachers.map(t => t.dept))], 'ทั้งหมด');
+  fillSelect($('#adm-n-hour'), Array.from({ length: 13 }, (_, i) => i + 8).map(h => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00 น.` })), null,
+    ADM.data.notify.NOTIFY_HOUR || '15');
+}
+
+function admRenderAll() {
+  admRenderReports(); admRenderTeachers(); admRenderHolidays(); admRenderNotify(); admRenderLogs();
+  admSwitchTab(ADM.tab);
+}
+
+function admSwitchTab(tab) {
+  ADM.tab = tab;
+  $$('[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === tab));
+  $$('[data-adm-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.admPane !== tab));
+  if (tab === 'daily' && !$('#adm-daily-out').innerHTML) admViewDaily();
+}
+
+// ---------- สรุปรายวัน ----------
+async function admViewDaily() {
+  try {
+    const s = await withLoading('กำลังสรุปข้อมูลรายวัน...', () => adminApi('adminGetDailySummary', $('#adm-daily-date').value));
+    admRenderDaily(s);
+  } catch (e) { alertError(e); }
+}
+
+async function admMakeDailyPdf() {
+  try {
+    const r = await withLoading('กำลังสร้าง PDF สรุปรายวัน... (10–30 วินาที)', () => adminApi('adminGenerateDailyPdf', $('#adm-daily-date').value));
+    admRenderDaily(r.summary);
+    $('#adm-daily-pdf-links').innerHTML = `<div class="flex flex-wrap gap-2 items-center p-3 rounded-xl bg-teal-50 border border-teal-200">
+      <span class="text-sm font-semibold text-teal-800">✔ สร้าง PDF ${esc(r.summary.dateLabel)} แล้ว</span>
+      <a class="btn-sm blue" href="${esc(r.pdf.download)}" target="_blank" rel="noopener">⬇ ดาวน์โหลด PDF</a>
+      <a class="btn-sm gray" href="${esc(r.pdf.view)}" target="_blank" rel="noopener">👁 เปิดดู</a></div>`;
+    showPdfSuccess('สร้าง PDF สรุปรายวันเรียบร้อย', r.pdf);
+  } catch (e) { alertError(e, 'สร้าง PDF ไม่สำเร็จ'); }
+}
+
+function admRenderDaily(s) {
+  const t = s.totals;
+  const stu = t.present + t.absent + t.sick + t.leave;
+  const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+  const stat = (icon, bg, color, n, label) => `<div class="stat"><span class="stat-icon" style="background:${bg}">${icon}</span><div><div class="stat-num" style="color:${color}">${n}</div><div class="stat-lbl">${label}</div></div></div>`;
+  const modeTotal = Object.values(s.modes).reduce((a, b) => a + b, 0);
+  const list = (arr, fmt) => arr.length ? `<ol class="list-decimal pl-5 space-y-0.5">${arr.map(fmt).join('')}</ol>` : '<p class="text-slate-400">–</p>';
+  $('#adm-daily-out').innerHTML = `
+    ${s.isFuture ? '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm mb-4">⚠ วันที่เลือกยังไม่ถึง ตัวเลข "ยังไม่ส่ง" คือครูที่มีคาบสอนในวันนั้น</div>' : ''}
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      ${stat('✅', '#ccfbf1', '#0f766e', `${t.done}/${t.teachers}`, `ครูส่งแล้ว (${pct(t.done, t.teachers)}%)`)}
+      ${stat('⏰', '#fde4e2', '#c2413a', t.missing, `ยังไม่ส่ง · ร่าง ${t.draft} คน`)}
+      ${stat('📚', '#e3e8fb', '#23399b', t.periods, 'คาบที่รายงานสมบูรณ์')}
+      ${stat('🙋', '#fdf1cf', '#9a6700', pct(t.present, stu) + '%', `นักเรียนเข้าเรียน (${t.present}/${stu})`)}
+    </div>
+    <div class="card mt-4 overflow-hidden"><div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-brand-900 text-white"><tr>
+          <th class="th">กลุ่มสาระฯ</th><th class="th text-center">ครูมีคาบ</th><th class="th text-center">ส่งแล้ว</th><th class="th text-center">ร่าง</th><th class="th text-center">ยังไม่ส่ง</th>
+          <th class="th text-center">คาบ</th><th class="th text-center">มา/ขาด/ป่วย/กิจ</th><th class="th text-center">% มาเรียน</th></tr></thead>
+        <tbody>${s.depts.map(g => { const st = g.present + g.absent + g.sick + g.leave; return `<tr>
+          <td class="td font-medium">${esc(g.dept)}</td><td class="td text-center">${g.teachers}</td><td class="td text-center text-teal-700 font-semibold">${g.done}</td>
+          <td class="td text-center text-amber-700">${g.draft}</td><td class="td text-center ${g.missing ? 'text-red-600 font-bold' : ''}">${g.missing}</td>
+          <td class="td text-center">${g.periods}</td><td class="td text-center text-slate-500">${g.present}/${g.absent}/${g.sick}/${g.leave}</td>
+          <td class="td text-center">${st ? pct(g.present, st) + '%' : '–'}</td></tr>`; }).join('')}</tbody>
+      </table></div></div>
+    <div class="grid md:grid-cols-3 gap-4 mt-4">
+      <div class="card p-4"><div class="font-head font-semibold text-red-700 mb-2">ยังไม่ส่ง (${s.missing.length})</div>
+        <div class="text-sm">${list(s.missing, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${esc(m.dept)}</span></li>`)}</div></div>
+      <div class="card p-4"><div class="font-head font-semibold text-amber-700 mb-2">กรอกค้าง (${s.drafts.length})</div>
+        <div class="text-sm">${list(s.drafts, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${m.saved}/${m.total} คาบ</span></li>`)}</div></div>
+      <div class="card p-4"><div class="font-head font-semibold text-brand-900 mb-2">รูปแบบการสอน / ทัศนศึกษา</div>
+        <div class="text-sm space-y-1">${Object.keys(s.modes).map(m => `<div class="flex justify-between"><span>${esc(m)}</span><b>${s.modes[m]} คาบ (${pct(s.modes[m], modeTotal)}%)</b></div>`).join('')}
+          <div class="flex justify-between border-t border-dashed pt-1 mt-1"><span>🚌 ทัศนศึกษา</span><b>${s.trips.length} รายการ</b></div></div></div>
+    </div>`;
+}
+
+// ---------- จัดการรายงาน ----------
+function admRenderReports() {
+  const q = $('#adm-r-q').value.trim().replace(/\s/g, ''), date = $('#adm-r-date').value, type = $('#adm-r-type').value, status = $('#adm-r-status').value;
+  const rows = ADM.data.reports.map((it, i) => ({ it, i })).filter(({ it }) =>
+    (!q || it.fullName.replace(/\s/g, '').includes(q)) && (!date || it.date === date) && (!type || it.type === type) && (!status || it.status === status));
+  $('#adm-r-body').innerHTML = rows.length ? rows.map(({ it, i }) => {
+    const online = it.type === 'ONLINE';
+    const st = it.status === 'COMPLETED' ? '<span class="badge green">✔ สมบูรณ์</span>' : `<span class="badge amber">📝 ร่าง ${it.savedCount}/${it.total}</span>`;
+    const pdf = it.pdf ? `<a class="btn-sm gray" href="${esc(it.pdf.view)}" target="_blank" rel="noopener" title="เปิด PDF">📄</a>` : '';
+    let act = '';
+    if (online && it.status === 'COMPLETED') act = `<button class="btn-sm amber" data-adm-unlock="${i}">🔓 ปลดล็อก</button>`;
+    if (!online) act = `<button class="btn-sm danger" data-adm-del="${i}">🗑 ลบ</button>`;
+    return `<tr><td class="td whitespace-nowrap">${esc(it.dateLabel)}</td>
+      <td class="td">${online ? '<span class="badge blue">💻 ออนไลน์</span>' : '<span class="badge purple">🚌 ทัศนศึกษา</span>'}</td>
+      <td class="td font-medium whitespace-nowrap">${esc(it.fullName)}<div class="text-xs text-slate-400">${esc(it.department)}</div></td>
+      <td class="td text-slate-500">${esc(it.detail)}</td><td class="td text-center">${st}</td>
+      <td class="td text-center"><div class="flex gap-1 justify-center">${act}${pdf}</div></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="td text-center text-slate-400 py-8">ไม่พบรายการ</td></tr>';
+}
+
+async function askReason(title, text, color) {
+  const r = await Swal.fire({ icon: 'warning', title, html: text, input: 'text', inputPlaceholder: 'เหตุผล (บันทึกใน Admin_Log)',
+    showCancelButton: true, confirmButtonText: 'ยืนยัน', cancelButtonText: 'ยกเลิก', confirmButtonColor: color, reverseButtons: true,
+    inputValidator: v => !v.trim() ? 'กรุณาระบุเหตุผล' : undefined });
+  return r.isConfirmed ? r.value.trim() : null;
+}
+
+async function admUnlock(it) {
+  const reason = await askReason('ปลดล็อกรายงาน?', `${esc(it.fullName)}<br>${esc(it.dateLabel)}<br><span class="text-sm text-slate-500">รายงานกลับเป็นร่าง ครูต้องกดยืนยันส่งใหม่ · PDF เดิมถูกย้ายไปถังขยะ</span>`, '#d97706');
+  if (reason == null) return;
+  try {
+    const r = await withLoading('กำลังปลดล็อก...', () => adminApi('adminUnlockOnline', it.date, it.fullName, reason));
+    toast.fire({ icon: 'success', title: `ปลดล็อกแล้ว (${r.unlocked} คาบ)` });
+    S.reportsLoaded = false; S.track = null;
+    await loadAdmin();
+  } catch (e) { alertError(e); }
+}
+
+async function admDeleteTrip(it) {
+  const reason = await askReason('ลบรายงานทัศนศึกษา?', `${esc(it.fullName)}<br>${esc(it.dateLabel)} · ${esc(it.detail)}<br><span class="text-sm text-red-600">รูปภาพและ PDF ถูกย้ายไปถังขยะ</span>`, '#dc2626');
+  if (reason == null) return;
+  try {
+    await withLoading('กำลังลบ...', () => adminApi('adminDeleteFieldTrip', it.reportId, reason));
+    toast.fire({ icon: 'success', title: 'ลบรายงานแล้ว' });
+    S.reportsLoaded = false; S.track = null;
+    await loadAdmin();
+  } catch (e) { alertError(e); }
+}
+
+// ---------- ครูและรหัส ----------
+function admRenderTeachers() {
+  const all = ADM.data.teachers;
+  const set = all.filter(t => t.hasPin).length;
+  const stat = (icon, bg, color, n, label) => `<div class="stat"><span class="stat-icon" style="background:${bg}">${icon}</span><div><div class="stat-num" style="color:${color}">${n}</div><div class="stat-lbl">${label}</div></div></div>`;
+  $('#adm-t-summary').innerHTML = stat('👥', '#e3e8fb', '#23399b', all.length, 'ครูทั้งหมด') +
+    stat('🔐', '#ccfbf1', '#0f766e', set, 'ตั้งรหัสแล้ว') + stat('⚠️', '#fdf1cf', '#9a6700', all.length - set, 'ยังไม่ตั้งรหัส');
+  const q = $('#adm-t-q').value.trim().replace(/\s/g, ''), dept = $('#adm-t-dept').value, pin = $('#adm-t-pin').value;
+  const rows = all.map((t, i) => ({ t, i })).filter(({ t }) => (!q || t.name.replace(/\s/g, '').includes(q)) && (!dept || t.dept === dept) && (!pin || String(+t.hasPin) === pin));
+  $('#adm-t-body').innerHTML = rows.map(({ t, i }) => `<tr>
+      <td class="td text-slate-400">${esc(t.id)}</td><td class="td font-medium">${esc(t.name)}</td><td class="td text-slate-500">${esc(t.dept)}</td>
+      <td class="td text-center">${t.hasPin ? `<span class="badge green" title="ตั้งเมื่อ ${esc(t.pinSetAt)}">🔐 ตั้งแล้ว</span>` : '<span class="badge gray">ยังไม่ตั้ง</span>'}</td>
+      <td class="td text-center">${t.hasPin ? `<button class="btn-sm amber" data-adm-reset="${i}">↺ รีเซ็ตรหัส</button>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="td text-center text-slate-400 py-8">ไม่พบรายการ</td></tr>';
+}
+
+async function admResetPin(t) {
+  const c = await Swal.fire({ icon: 'warning', title: 'รีเซ็ตรหัสครู?', html: `${esc(t.name)}<br><span class="text-sm text-slate-500">ครูจะตั้งรหัสใหม่ได้เมื่อเลือกชื่อครั้งถัดไป</span>`,
+    showCancelButton: true, confirmButtonText: 'รีเซ็ต', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#d97706', reverseButtons: true });
+  if (!c.isConfirmed) return;
+  try {
+    await withLoading('กำลังรีเซ็ต...', () => adminApi('adminResetPin', t.name));
+    t.hasPin = false; t.pinSetAt = '';
+    admRenderTeachers();
+    toast.fire({ icon: 'success', title: 'รีเซ็ตรหัสแล้ว' });
+  } catch (e) { alertError(e); }
+}
+
+// ---------- วันหยุด ----------
+function admRenderHolidays() {
+  $('#adm-h-list').innerHTML = ADM.holidays.length ? ADM.holidays.map((h, i) => `
+    <div class="grid grid-cols-[minmax(0,10rem)_1fr_auto] gap-2 items-center">
+      <input type="date" class="input" data-h-date="${i}" value="${esc(h.date)}">
+      <input type="text" class="input" data-h-name="${i}" value="${esc(h.name)}" placeholder="ชื่อวันหยุด">
+      <button class="btn-sm danger" data-h-del="${i}" title="ลบ">🗑</button>
+    </div>`).join('') : '<p class="text-sm text-slate-400">ยังไม่มีวันหยุด</p>';
+}
+
+async function admSaveHolidays() {
+  const bad = ADM.holidays.filter(h => !/^\d{4}-\d{2}-\d{2}$/.test(h.date));
+  if (bad.length) return alertWarn('กรุณาเลือกวันที่ให้ครบทุกแถว');
+  try {
+    const r = await withLoading('กำลังบันทึกวันหยุด...', () => adminApi('adminSaveHolidays', ADM.holidays));
+    ADM.holidays = r.holidays;
+    toast.fire({ icon: 'success', title: 'บันทึกวันหยุดแล้ว · โหลดหน้าเว็บใหม่เพื่อใช้ในฟอร์ม' });
+    S.track = null;
+    await loadAdmin();
+  } catch (e) { alertError(e); }
+}
+
+// ---------- แจ้งเตือน ----------
+function admProvider() { const el = $('input[name="adm-provider"]:checked'); return el ? el.value : ''; }
+
+function admRenderNotify() {
+  const n = ADM.data.notify;
+  const p = n.NOTIFY_PROVIDER || '';
+  $$('input[name="adm-provider"]').forEach(r => { r.checked = r.value === p; });
+  $('#adm-line-token').value = ''; $('#adm-line-token').placeholder = n.LINE_TOKEN ? `บันทึกไว้แล้ว ${n.LINE_TOKEN} (เว้นว่าง = ใช้ค่าเดิม)` : 'วาง Channel access token';
+  $('#adm-line-to').value = n.LINE_TO || '';
+  $('#adm-tg-token').value = ''; $('#adm-tg-token').placeholder = n.TG_TOKEN ? `บันทึกไว้แล้ว ${n.TG_TOKEN} (เว้นว่าง = ใช้ค่าเดิม)` : '123456:ABC...';
+  $('#adm-tg-chat').value = n.TG_CHAT_ID || '';
+  $('#adm-n-auto').checked = !!n.triggerInstalled;
+  $('#adm-n-draft').checked = n.NOTIFY_INCLUDE_DRAFT !== '0';
+  $('#adm-webapp-url').textContent = n.webAppUrl || '(Deploy เป็น Web app ก่อน)';
+  $('#adm-n-trigger').innerHTML = n.triggerInstalled
+    ? `<span class="text-teal-700 font-semibold">● ส่งอัตโนมัติเปิดอยู่ เวลา ${esc(String(n.NOTIFY_HOUR).padStart(2, '0'))}:00 น. (เฉพาะวันทำการ 9–21 ธ.ค.)</span>`
+    : '<span class="text-slate-500">○ ส่งอัตโนมัติปิดอยู่</span>';
+  admToggleProvider();
+}
+
+function admToggleProvider() {
+  const p = admProvider();
+  $('#adm-n-line').classList.toggle('hidden', p !== 'line');
+  $('#adm-n-tg').classList.toggle('hidden', p !== 'telegram');
+  $('#adm-n-common').classList.toggle('hidden', !p);
+}
+
+function admNotifyPayload() {
+  return {
+    NOTIFY_PROVIDER: admProvider(),
+    LINE_TOKEN: $('#adm-line-token').value.trim(), LINE_TO: $('#adm-line-to').value.trim(),
+    TG_TOKEN: $('#adm-tg-token').value.trim(), TG_CHAT_ID: $('#adm-tg-chat').value.trim(),
+    NOTIFY_HOUR: $('#adm-n-hour').value, NOTIFY_INCLUDE_DRAFT: $('#adm-n-draft').checked ? '1' : '0',
+    autoEnabled: $('#adm-n-auto').checked
+  };
+}
+
+async function admSaveNotify(silent) {
+  try {
+    ADM.data.notify = await withLoading('กำลังบันทึกการตั้งค่า...', () => adminApi('adminSaveNotifySettings', admNotifyPayload()));
+    admRenderNotify();
+    if (!silent) toast.fire({ icon: 'success', title: 'บันทึกการตั้งค่าแล้ว' });
+    return true;
+  } catch (e) { alertError(e); return false; }
+}
+
+async function admTestNotify() {
+  if (!(await admSaveNotify(true))) return;
+  try {
+    await withLoading('กำลังส่งข้อความทดสอบ...', () => adminApi('adminTestNotify'));
+    Swal.fire({ icon: 'success', title: 'ส่งข้อความทดสอบแล้ว', text: 'ตรวจสอบในกลุ่ม LINE/Telegram', confirmButtonColor: '#23399b' });
+  } catch (e) { alertError(e, 'ส่งไม่สำเร็จ'); }
+}
+
+async function admPreviewReminder() {
+  try {
+    const r = await withLoading('กำลังสร้างข้อความ...', () => adminApi('adminPreviewReminder', $('#adm-n-date').value));
+    $('#adm-n-text').textContent = r.text; $('#adm-n-text').classList.remove('hidden');
+  } catch (e) { alertError(e); }
+}
+
+async function admSendReminder() {
+  const c = await Swal.fire({ icon: 'question', title: 'ส่งแจ้งเตือนตอนนี้?', text: `ข้อมูลของ${$('#adm-n-date').selectedOptions[0].textContent}`,
+    showCancelButton: true, confirmButtonText: 'ส่ง', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#23399b', reverseButtons: true });
+  if (!c.isConfirmed) return;
+  try {
+    const r = await withLoading('กำลังส่งแจ้งเตือน...', () => adminApi('adminSendReminderNow', $('#adm-n-date').value));
+    $('#adm-n-text').textContent = r.text; $('#adm-n-text').classList.remove('hidden');
+    toast.fire({ icon: 'success', title: 'ส่งแจ้งเตือนแล้ว' });
+  } catch (e) { alertError(e, 'ส่งไม่สำเร็จ'); }
+}
+
+async function admFindTelegram() {
+  if ($('#adm-tg-token').value.trim() && !(await admSaveNotify(true))) return;
+  try {
+    const chats = await withLoading('กำลังค้นหา...', () => adminApi('adminTelegramChats'));
+    $('#adm-tg-list').innerHTML = chats.length ? `<div class="flex flex-wrap gap-2">${chats.map(c =>
+      `<button class="btn-sm gray" data-pick-tg="${esc(c.id)}">${esc(c.title || c.id)} <span class="text-slate-400">(${esc(c.type)})</span></button>`).join('')}</div>`
+      : '<p class="text-sm text-amber-700">ไม่พบ chat — พิมพ์ข้อความในกลุ่มที่มีบอทก่อน แล้วลองใหม่</p>';
+  } catch (e) { alertError(e); }
+}
+
+async function admLineSources() {
+  await loadAdmin();
+  admSwitchTab('notify');
+  const src = ADM.data.notify.lineSources || [];
+  $('#adm-line-src-list').innerHTML = src.length ? `<div class="flex flex-wrap gap-2">${src.map(s =>
+    `<button class="btn-sm gray" data-pick-line="${esc(s.id)}">${s.type === 'group' ? '👥 กลุ่ม' : s.type === 'room' ? '💬 ห้อง' : '👤 ผู้ใช้'} …${esc(s.id.slice(-6))} <span class="text-slate-400">${esc(s.at)}</span></button>`).join('')}</div>`
+    : '<p class="text-sm text-amber-700">ยังไม่พบ — ตรวจ Webhook URL แล้วพิมพ์ข้อความในกลุ่มที่มีบอท</p>';
+}
+
+// ---------- บันทึกการใช้งาน ----------
+function admRenderLogs() {
+  $('#adm-log-body').innerHTML = ADM.data.logs.length ? ADM.data.logs.map(l => `<tr>
+    <td class="td whitespace-nowrap text-slate-500">${esc(l.at)}</td><td class="td font-medium whitespace-nowrap">${esc(ACTION_LABEL[l.action] || l.action)}</td>
+    <td class="td text-slate-600">${esc(l.detail)}</td></tr>`).join('') : '<tr><td colspan="3" class="td text-center text-slate-400 py-8">ยังไม่มีบันทึก</td></tr>';
+}
+
+// ---------- events ----------
+function admBind() {
+  if (ADM.bound) return;
+  ADM.bound = true;
+  $('#adm-login').addEventListener('click', adminLoginFlow);
+  $('#adm-logout').addEventListener('click', () => { admClear(); toast.fire({ icon: 'success', title: 'ออกจากระบบผู้ดูแลแล้ว' }); });
+  $('#adm-reload').addEventListener('click', loadAdmin);
+  $$('[data-adm-tab]').forEach(b => b.addEventListener('click', () => admSwitchTab(b.dataset.admTab)));
+  $('#adm-daily-view').addEventListener('click', admViewDaily);
+  $('#adm-daily-pdf').addEventListener('click', admMakeDailyPdf);
+  $('#adm-daily-date').addEventListener('change', () => { $('#adm-daily-pdf-links').innerHTML = ''; admViewDaily(); });
+  ['#adm-r-date', '#adm-r-type', '#adm-r-status'].forEach(s => $(s).addEventListener('change', admRenderReports));
+  $('#adm-r-q').addEventListener('input', admRenderReports);
+  $('#adm-r-body').addEventListener('click', e => {
+    const u = e.target.closest('[data-adm-unlock]'), d = e.target.closest('[data-adm-del]');
+    if (u) admUnlock(ADM.data.reports[+u.dataset.admUnlock]);
+    if (d) admDeleteTrip(ADM.data.reports[+d.dataset.admDel]);
+  });
+  ['#adm-t-dept', '#adm-t-pin'].forEach(s => $(s).addEventListener('change', admRenderTeachers));
+  $('#adm-t-q').addEventListener('input', admRenderTeachers);
+  $('#adm-t-body').addEventListener('click', e => { const b = e.target.closest('[data-adm-reset]'); if (b) admResetPin(ADM.data.teachers[+b.dataset.admReset]); });
+  $('#adm-h-add').addEventListener('click', () => { ADM.holidays.push({ date: '', name: '' }); admRenderHolidays(); });
+  $('#adm-h-save').addEventListener('click', admSaveHolidays);
+  $('#adm-h-list').addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset.hDate != null) ADM.holidays[+el.dataset.hDate].date = el.value;
+    if (el.dataset.hName != null) ADM.holidays[+el.dataset.hName].name = el.value;
+  });
+  $('#adm-h-list').addEventListener('click', e => { const b = e.target.closest('[data-h-del]'); if (b) { ADM.holidays.splice(+b.dataset.hDel, 1); admRenderHolidays(); } });
+  $$('input[name="adm-provider"]').forEach(r => r.addEventListener('change', admToggleProvider));
+  $('#adm-n-save').addEventListener('click', () => admSaveNotify(false));
+  $('#adm-n-test').addEventListener('click', admTestNotify);
+  $('#adm-n-preview').addEventListener('click', admPreviewReminder);
+  $('#adm-n-send').addEventListener('click', admSendReminder);
+  $('#adm-tg-find').addEventListener('click', admFindTelegram);
+  $('#adm-line-sources').addEventListener('click', admLineSources);
+  $('#adm-tg-list').addEventListener('click', e => { const b = e.target.closest('[data-pick-tg]'); if (b) $('#adm-tg-chat').value = b.dataset.pickTg; });
+  $('#adm-line-src-list').addEventListener('click', e => { const b = e.target.closest('[data-pick-line]'); if (b) $('#adm-line-to').value = b.dataset.pickLine; });
+}
+</script>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<style>
+  <?!= d.fontCss ?>
+  @page { size: A4; margin: 1.5cm 1.6cm 1.5cm 1.6cm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Sarabun', 'TH Sarabun New', 'Tahoma', sans-serif; font-size: 11pt; color: #111; line-height: 1.45; margin: 0; }
+  .head { text-align: center; border-bottom: 2px solid #6d28d9; padding-bottom: 6px; margin-bottom: 10px; }
+  .head .logo { height: 2.3cm; width: auto; display: block; margin: 0 auto 4px; }
+  .head .t1 { font-size: 15pt; font-weight: 700; color: #5b21b6; }
+  .head .t2 { font-size: 12pt; font-weight: 700; }
+  .head .t3 { font-size: 10pt; color: #444; }
+  table { border-collapse: collapse; width: 100%; }
+  .info td { padding: 2px 4px; font-size: 11pt; vertical-align: top; }
+  .info .k { width: 30%; font-weight: 700; }
+  .grid th, .grid td { border: 1px solid #555; padding: 4px 6px; font-size: 10.5pt; text-align: center; }
+  .grid th { background: #ede9fe; font-weight: 700; }
+  .grid td.l { text-align: left; }
+  h3 { font-size: 12pt; color: #5b21b6; margin: 14px 0 6px; }
+  .lblock { page-break-inside: avoid; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 8px; }
+  .lblock .cap { font-weight: 700; font-size: 11pt; margin-bottom: 4px; }
+  .photos td { width: 50%; text-align: center; vertical-align: middle; padding: 4px; height: 6.4cm; }
+  .photos img { max-width: 8.2cm; max-height: 6.2cm; border: 1px solid #999; }
+  .sign { page-break-inside: avoid; margin-top: 22px; }
+  .sign td { width: 33.33%; text-align: center; vertical-align: top; font-size: 10.5pt; padding: 8px 4px; }
+  .sign .line { margin-top: 26px; }
+  .foot { margin-top: 10px; font-size: 8.5pt; color: #666; text-align: right; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <? if (d.logo) { ?><img class="logo" src="<?!= d.logo ?>"><? } ?>
+    <div class="t1">รายงานการนำนักเรียนไปทัศนศึกษา</div>
+    <div class="t2"><?= d.periodLabel ?> &nbsp; <?= d.school ?></div>
+    <div class="t3">เลขที่รายงาน <?= d.reportId ?></div>
+  </div>
+
+  <table class="info">
+    <tr><td class="k">ชื่อ-นามสกุลครูผู้รับผิดชอบ</td><td><?= d.fullName ?></td></tr>
+    <tr><td class="k">กลุ่มสาระการเรียนรู้</td><td><?= d.department ?></td></tr>
+    <tr><td class="k">วันที่รายงาน</td><td><?= d.dateLabel ?></td></tr>
+    <tr><td class="k">ระดับชั้น/ห้อง</td><td><?= d.classLabel ?></td></tr>
+    <tr><td class="k">จำนวนนักเรียนที่ไปทัศนศึกษา</td><td><?= d.studentCount ?> คน</td></tr>
+  </table>
+
+  <h3>สรุปสถานที่ทัศนศึกษา</h3>
+  <table class="grid">
+    <tr><th style="width:10%">ลำดับ</th><th>สถานที่</th><th style="width:18%">จำนวนรูปภาพ</th></tr>
+    <? d.locations.forEach(function (l, i) { ?>
+    <tr><td><?= i + 1 ?></td><td class="l"><?= l.name ?></td><td><?= l.images.length ?></td></tr>
+    <? }); ?>
+  </table>
+
+  <h3>ภาพประกอบการทัศนศึกษา</h3>
+  <? d.locations.forEach(function (l, i) { ?>
+  <div class="lblock">
+    <div class="cap">สถานที่ที่ <?= i + 1 ?> : <?= l.name ?></div>
+    <table class="photos">
+      <tr>
+        <? for (var k = 0; k < 2; k++) { ?>
+        <td><? if (l.images[k]) { ?><img src="<?!= l.images[k] ?>"><? } ?></td>
+        <? } ?>
+      </tr>
+    </table>
+  </div>
+  <? }); ?>
+
+  <table class="sign">
+    <tr>
+      <td>
+        <div class="line">ลงชื่อ ......................................................</div>
+        <div>( <?= d.fullName ?> )</div>
+        <div>ผู้รายงาน</div>
+      </td>
+      <td>
+        <div class="line">ลงชื่อ ......................................................</div>
+        <div>( ...................................................... )</div>
+        <div>หัวหน้ากลุ่มสาระการเรียนรู้<?= d.department ?></div>
+      </td>
+      <td>
+        <div class="line">ลงชื่อ ......................................................</div>
+        <div>( ...................................................... )</div>
+        <div>ผู้อำนวยการ<?= d.school ?></div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="foot">พิมพ์จากระบบเมื่อ <?= d.generatedAt ?></div>
+</body>
+</html>

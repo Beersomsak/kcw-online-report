@@ -1,0 +1,11 @@
+# ข้อมูลจริงของโรงเรียน (ชื่อครู ตารางสอน) — ห้ามขึ้น GitHub
+data/
+*.csv
+*.xlsx
+*.zip
+# local tooling
+.claude/
+__pycache__/
+.clasp.json
+.DS_Store
+Thumbs.db

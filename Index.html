@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14215c">
+  <meta name="format-detection" content="telephone=no">
+  <!--WEB_HEAD-->
+  <title>ระบบรายงานการจัดการเรียนการสอนออนไลน์ | โรงเรียนกุดชุมวิทยาคม</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Sarabun', 'sans-serif'], head: ['Prompt', 'Sarabun', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#f1f4fe', 100: '#e3e8fb', 500: '#2d4bc0', 600: '#2d4bc0', 700: '#23399b', 900: '#14215c' },
+            gold: { 100: '#fdf1cf', 400: '#f7c548', 500: '#f2b01e' }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <?!= include('Stylesheet'); ?>
+</head>
+<body class="font-sans min-h-screen">
+
+  <!-- ===== HEADER ===== -->
+  <header class="hero">
+    <div class="relative z-10 max-w-6xl mx-auto px-4 py-6 sm:py-8">
+      <div class="flex items-center gap-4">
+        <div class="crest">
+          <img id="school-logo" src="<?!= include('Logo'); ?>" alt="ตราโรงเรียนกุดชุมวิทยาคม">
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs sm:text-sm font-semibold tracking-wide text-gold-400">โรงเรียนกุดชุมวิทยาคม</p>
+          <h1 class="text-xl sm:text-3xl font-bold leading-tight">ระบบรายงานการจัดการเรียนการสอนออนไลน์</h1>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <span class="hero-chip">📅 9–21 ธันวาคม 2569</span>
+        <span class="hero-chip">💻 สอนออนไลน์</span>
+        <span class="hero-chip">🚌 ทัศนศึกษา</span>
+        <span class="hero-chip">📄 สร้าง PDF อัตโนมัติ</span>
+      </div>
+    </div>
+    <div class="hero-rule relative z-10"></div>
+  </header>
+
+  <nav class="nav-wrap">
+    <div class="max-w-6xl mx-auto px-2 sm:px-4 flex flex-wrap sm:flex-nowrap items-center">
+      <button data-nav="record" class="nav-btn active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        บันทึกรายงาน
+      </button>
+      <button data-nav="check" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="hidden lg:inline">ตรวจสอบการรายงาน / ดาวน์โหลด PDF</span><span class="lg:hidden">ตรวจสอบ / PDF</span>
+      </button>
+      <button data-nav="track" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        ติดตามการส่ง
+      </button>
+      <button data-nav="admin" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+        ผู้ดูแลระบบ
+      </button>
+      <div id="auth-pill" class="hidden ml-auto self-center"></div>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 py-6">
+
+    <!-- ===================== PAGE 1: RECORD ===================== -->
+    <section id="page-record">
+
+      <div class="card p-4 sm:p-6">
+        <div class="section-head">
+          <span class="step-no">1</span>
+          <div>
+            <h2 class="section-title">เลือกประเภทรายงาน</h2>
+            <p class="section-sub">เลือก 1 รูปแบบเพื่อเริ่มกรอกข้อมูล</p>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3 mt-4">
+          <button class="type-card" data-type="online">
+            <span class="type-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m10 8.5 4 2-4 2Z"/></svg>
+            </span>
+            <span>
+              <span class="block font-head font-semibold text-base text-brand-900">(A) จัดการเรียนการสอนออนไลน์</span>
+              <span class="block text-sm text-slate-500 mt-0.5">บันทึกทีละคาบตามตารางสอน แล้วยืนยันส่งฉบับสมบูรณ์</span>
+            </span>
+            <span class="check">✓</span>
+          </button>
+          <button class="type-card" data-type="fieldtrip">
+            <span class="type-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            </span>
+            <span>
+              <span class="block font-head font-semibold text-base text-brand-900">(B) นำนักเรียนไปทัศนศึกษา</span>
+              <span class="block text-sm text-slate-500 mt-0.5">บันทึกจำนวนนักเรียน สถานที่ และรูปภาพประกอบ</span>
+            </span>
+            <span class="check">✓</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ========== (A) ONLINE ========== -->
+      <div id="form-online" class="hidden mt-5 space-y-5">
+        <div class="card p-4 sm:p-6 fade-in">
+          <div class="section-head">
+            <span class="step-no">2</span>
+            <div>
+              <h2 class="section-title">ข้อมูลผู้รายงาน · สอนออนไลน์</h2>
+              <p class="section-sub">เลือกวันที่และชื่อครู ระบบจะดึงคาบสอนจากตารางสอนให้อัตโนมัติ</p>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-3 gap-3 mt-4">
+            <label class="field">
+              <span class="field-label">วันที่รายงาน <b class="text-red-500">*</b></span>
+              <select id="on-date" class="input"></select>
+            </label>
+            <label class="field">
+              <span class="field-label">กลุ่มสาระการเรียนรู้ <b class="text-red-500">*</b></span>
+              <select id="on-dept" class="input"></select>
+            </label>
+            <label class="field">
+              <span class="field-label">ชื่อ-นามสกุลครู <b class="text-red-500">*</b></span>
+              <select id="on-teacher" class="input" disabled></select>
+            </label>
+          </div>
+        </div>
+
+        <div id="on-result" class="hidden space-y-5">
+          <div class="card p-4 sm:p-6 fade-in">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="section-head">
+                <span class="step-no">3</span>
+                <div>
+                  <h2 class="section-title">บันทึกข้อมูลรายคาบ</h2>
+                  <p id="on-day-label" class="text-sm font-semibold text-brand-700"></p>
+                </div>
+              </div>
+              <div id="on-status-badge"></div>
+            </div>
+            <div class="mt-4">
+              <div class="flex justify-between text-sm mb-1.5">
+                <span id="on-progress-text" class="font-semibold text-brand-900"></span>
+                <span id="on-progress-pct" class="font-head font-semibold text-teal-700"></span>
+              </div>
+              <div class="progress-track"><div id="on-progress-bar" class="progress-bar" style="width:0%"></div></div>
+            </div>
+            <div id="on-completed-box" class="hidden mt-4 p-4 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900"></div>
+          </div>
+
+          <div id="on-periods" class="grid lg:grid-cols-2 gap-4"></div>
+
+          <div id="on-submit-wrap" class="card p-5 sm:p-6 text-center">
+            <p id="on-submit-hint" class="text-sm mb-3"></p>
+            <button id="on-submit" class="btn-success w-full sm:w-auto text-base px-8 py-3" disabled>✅ ยืนยันส่งรายงานฉบับสมบูรณ์</button>
+          </div>
+        </div>
+
+        <div id="on-empty" class="hidden card empty-state">
+          <div class="ico">📭</div>
+          <div class="font-head font-semibold text-lg text-brand-900">ไม่มีคาบสอนในวันที่เลือก</div>
+          <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto" id="on-empty-text"></p>
+        </div>
+      </div>
+
+      <!-- ========== (B) FIELD TRIP ========== -->
+      <div id="form-fieldtrip" class="hidden mt-5 space-y-5">
+        <div class="card p-4 sm:p-6 fade-in">
+          <div class="section-head">
+            <span class="step-no">2</span>
+            <div>
+              <h2 class="section-title">ข้อมูลผู้รายงาน · ทัศนศึกษา</h2>
+              <p class="section-sub">กรอกให้ครบทุกช่องที่มีเครื่องหมาย *</p>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-3 gap-3 mt-4">
+            <label class="field">
+              <span class="field-label">วันที่รายงาน <b class="text-red-500">*</b></span>
+              <select id="ft-date" class="input"></select>
+            </label>
+            <label class="field">
+              <span class="field-label">กลุ่มสาระการเรียนรู้ <b class="text-red-500">*</b></span>
+              <select id="ft-dept" class="input"></select>
+            </label>
+            <label class="field">
+              <span class="field-label">ชื่อ-นามสกุลครู <b class="text-red-500">*</b></span>
+              <select id="ft-teacher" class="input" disabled></select>
+            </label>
+            <label class="field">
+              <span class="field-label">ระดับชั้นที่นำนักเรียนไป <b class="text-red-500">*</b></span>
+              <select id="ft-grade" class="input"></select>
+            </label>
+            <label class="field">
+              <span class="field-label">ห้อง <b class="text-red-500">*</b></span>
+              <select id="ft-room" class="input" disabled></select>
+            </label>
+            <label class="field">
+              <span class="field-label">จำนวนนักเรียนที่ไป (คน) <b class="text-red-500">*</b></span>
+              <input id="ft-count" type="number" min="1" step="1" inputmode="numeric" class="input" placeholder="เช่น 35">
+            </label>
+          </div>
+        </div>
+
+        <div class="card p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="section-head">
+              <span class="step-no">3</span>
+              <div>
+                <h2 class="section-title">สถานที่ทัศนศึกษา</h2>
+                <p class="section-sub">อย่างน้อย 1 สถานที่ · รูป 1–2 รูปต่อสถานที่</p>
+              </div>
+            </div>
+          </div>
+          <div id="ft-locations" class="space-y-3 mt-4"></div>
+          <button id="ft-add-loc" type="button" class="btn-outline w-full mt-3">＋ เพิ่มสถานที่</button>
+        </div>
+
+        <div class="card p-5 sm:p-6 text-center">
+          <button id="ft-save" class="btn-success w-full sm:w-auto text-base px-8 py-3">💾 บันทึกข้อมูลและสร้าง PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAGE 2: CHECK ===================== -->
+    <section id="page-check" class="hidden">
+      <div id="chk-summary" class="grid grid-cols-3 gap-3"></div>
+
+      <div class="card p-4 sm:p-6 mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="section-head">
+            <span class="step-no">🔍</span>
+            <div>
+              <h2 class="section-title">ตัวกรองรายงาน</h2>
+              <p class="section-sub">เลือกเงื่อนไขเพื่อค้นหารายงานที่ต้องการ</p>
+            </div>
+          </div>
+          <button id="chk-refresh" class="btn-ghost">🔄 โหลดข้อมูลใหม่</button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4">
+          <label class="field"><span class="field-label">วันที่รายงาน</span><select id="f-date" class="input"></select></label>
+          <label class="field"><span class="field-label">ประเภทรายงาน</span>
+            <select id="f-type" class="input">
+              <option value="">ทั้งหมด</option>
+              <option value="ONLINE">สอนออนไลน์</option>
+              <option value="FIELDTRIP">ทัศนศึกษา</option>
+            </select>
+          </label>
+          <label class="field"><span class="field-label">กลุ่มสาระฯ</span><select id="f-dept" class="input"></select></label>
+          <label class="field"><span class="field-label">ชื่อครู</span><select id="f-teacher" class="input"></select></label>
+          <label class="field col-span-2 md:col-span-1"><span class="field-label">สถานะ</span>
+            <select id="f-status" class="input">
+              <option value="">ทั้งหมด</option>
+              <option value="DRAFT">กำลังกรอก / ร่าง</option>
+              <option value="COMPLETED">บันทึกสมบูรณ์แล้ว</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card mt-4 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-brand-900 text-white">
+              <tr>
+                <th class="th">วันที่</th>
+                <th class="th">ประเภท</th>
+                <th class="th">กลุ่มสาระฯ</th>
+                <th class="th">ชื่อครู</th>
+                <th class="th">รายละเอียด</th>
+                <th class="th text-center">สถานะ</th>
+                <th class="th text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="chk-body"></tbody>
+          </table>
+        </div>
+        <div id="chk-empty" class="hidden empty-state">
+          <div class="ico">🗂️</div>
+          <div class="font-head font-semibold text-brand-900">ไม่พบรายการตามเงื่อนไข</div>
+          <p class="text-sm text-slate-500">ลองเปลี่ยนตัวกรอง หรือกด "โหลดข้อมูลใหม่"</p>
+        </div>
+      </div>
+    </section>
+    <!-- ===================== PAGE 3: TRACKING ===================== -->
+    <section id="page-track" class="hidden">
+      <div id="trk-summary" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+      <div class="card p-4 sm:p-6 mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="section-head">
+            <span class="step-no">📊</span>
+            <div>
+              <h2 class="section-title">อัตราการส่งรายงานรายกลุ่มสาระ</h2>
+              <p class="section-sub">นับเฉพาะวันที่ถึงกำหนดแล้วและครูมีคาบสอน · รายงานทัศนศึกษานับว่าส่งแล้ว</p>
+            </div>
+          </div>
+          <button id="trk-refresh" class="btn-ghost">🔄 โหลดข้อมูลใหม่</button>
+        </div>
+        <div id="trk-depts" class="grid md:grid-cols-2 gap-x-8 gap-y-3 mt-4"></div>
+      </div>
+
+      <div class="card p-4 sm:p-6 mt-4">
+        <div class="section-head">
+          <span class="step-no">🗓️</span>
+          <div>
+            <h2 class="section-title">สถานะการส่งรายวัน (ครู × วันทำการ)</h2>
+            <p id="trk-today" class="section-sub"></p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+          <label class="field"><span class="field-label">กลุ่มสาระฯ</span><select id="t-dept" class="input"></select></label>
+          <label class="field"><span class="field-label">ค้นหาชื่อครู</span><input id="t-search" type="search" class="input" placeholder="พิมพ์ชื่อ..."></label>
+          <label class="field"><span class="field-label">เรียงลำดับ</span>
+            <select id="t-sort" class="input">
+              <option value="sheet">ตามรายชื่อในชีต</option>
+              <option value="missing">ค้างส่งมากที่สุดก่อน</option>
+              <option value="rate">อัตราส่งน้อยที่สุดก่อน</option>
+            </select>
+          </label>
+          <label class="field justify-end">
+            <span class="flex items-center gap-2 input cursor-pointer select-none">
+              <input id="t-only-missing" type="checkbox" class="w-4 h-4 accent-red-500"> เฉพาะครูที่ยังค้าง
+            </span>
+          </label>
+        </div>
+        <div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-xs text-slate-600">
+          <span class="legend"><i class="trk done">✓</i>ส่งสมบูรณ์</span>
+          <span class="legend"><i class="trk fieldtrip">🚌</i>ทัศนศึกษา</span>
+          <span class="legend"><i class="trk draft">2/4</i>กรอกค้าง (ร่าง)</span>
+          <span class="legend"><i class="trk missing">✕</i>ยังไม่ส่ง</span>
+          <span class="legend"><i class="trk upcoming">4</i>ยังไม่ถึงวัน (จำนวนคาบ)</span>
+          <span class="legend"><i class="trk none">–</i>ไม่มีคาบสอน</span>
+          <span class="legend"><i class="trk holiday">หยุด</i>วันหยุด</span>
+        </div>
+      </div>
+
+      <div class="card mt-4 overflow-hidden">
+        <div class="overflow-auto max-h-[70vh]">
+          <table class="trk-table text-sm">
+            <thead id="trk-head"></thead>
+            <tbody id="trk-body"></tbody>
+          </table>
+        </div>
+        <div id="trk-empty" class="hidden empty-state">
+          <div class="ico">🔎</div>
+          <div class="font-head font-semibold text-brand-900">ไม่พบครูตามเงื่อนไข</div>
+        </div>
+      </div>
+    </section>
+
+    <?!= include('Admin'); ?>
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 pb-8 pt-2">
+    <img data-logo alt="" class="w-12 h-auto mx-auto mb-2 opacity-90">
+    <div class="w-10 h-1 mx-auto mb-3 rounded-full bg-gold-400"></div>
+    © 2569 โรงเรียนกุดชุมวิทยาคม · ระบบรายงานการจัดการเรียนการสอนออนไลน์
+  </footer>
+
+  <!-- ===== LOADING OVERLAY ===== -->
+  <div id="loading" class="hidden fixed inset-0 z-[2000] bg-[#14215c]/55 backdrop-blur-sm flex items-center justify-center">
+    <div class="bg-white rounded-3xl px-8 py-7 shadow-2xl text-center max-w-xs mx-4">
+      <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+        <div class="spinner absolute inset-0" style="width:5rem;height:5rem"></div>
+        <img data-logo alt="" class="w-10 h-auto">
+      </div>
+      <div id="loading-text" class="mt-4 font-semibold text-brand-900">กำลังโหลด...</div>
+      <div class="text-xs text-slate-400 mt-1">กรุณาอย่าปิดหน้านี้</div>
+    </div>
+  </div>
+
+  <?!= include('JavaScript'); ?>
+</body>
+</html>
