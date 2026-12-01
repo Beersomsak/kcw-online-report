@@ -113,13 +113,24 @@ function fillSelect(sel, items, placeholder, selected) {
     }).join('');
 }
 
-/** forOnline = true → วันหยุดตามชีต Holidays เลือกไม่ได้ */
+/** วันนี้ตามเวลาเซิร์ฟเวอร์ (fallback = เวลาเครื่อง) */
+function todayYmd() {
+  if (S.init && S.init.today) return S.init.today;
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+/** forOnline = true → วันหยุดตามชีต Holidays และวันที่ยังไม่ถึง เลือกไม่ได้ (รายงานได้เฉพาะวันนี้/ย้อนหลัง) */
 function dateOptions(forOnline) {
-  return S.init.dates.map(d => ({
-    value: d.value,
-    label: d.label + (d.isHoliday ? ` (หยุด: ${d.holidayName})` : d.isWeekend ? ' (วันหยุด)' : ''),
-    disabled: !!(forOnline && d.isHoliday)
-  }));
+  const today = todayYmd();
+  return S.init.dates.map(d => {
+    const future = !!forOnline && d.value > today;
+    return {
+      value: d.value,
+      label: d.label + (d.isHoliday ? ` (หยุด: ${d.holidayName})` : future ? ' (ยังไม่ถึงวัน)' : d.isWeekend ? ' (วันหยุด)' : ''),
+      disabled: !!(forOnline && (d.isHoliday || future))
+    };
+  });
 }
 
 // =========================================================
@@ -360,7 +371,9 @@ function switchPage(page) {
 // (A) ONLINE TEACHING
 // =========================================================
 function initOnlineForm() {
-  fillSelect($('#on-date'), dateOptions(true), '-- เลือกวันที่ --');
+  const onDates = dateOptions(true);
+  const todayOpt = onDates.find(o => o.value === todayYmd() && !o.disabled);
+  fillSelect($('#on-date'), onDates, '-- เลือกวันที่ --', todayOpt ? todayOpt.value : '');
   fillSelect($('#on-dept'), S.init.departments, '-- เลือกกลุ่มสาระฯ --');
   fillSelect($('#on-teacher'), [], '-- เลือกกลุ่มสาระฯ ก่อน --');
 

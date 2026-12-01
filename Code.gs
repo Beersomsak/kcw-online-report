@@ -204,6 +204,7 @@ function getInitData() {
     school: SCHOOL_NAME,
     periodLabel: REPORT_PERIOD_LABEL,
     dates: buildDateList_(),
+    today: todayStr_(),
     departments: departments,
     teachers: teachers,
     teachingModes: TEACHING_MODES,
@@ -219,6 +220,7 @@ function getOnlineReportData(dateStr, fullName, token) {
   requireAuth_(fullName, token);
   validateDate_(dateStr);
   assertNotHoliday_(dateStr);
+  assertNotFuture_(dateStr);
   return buildOnlineReportData_(dateStr, fullName);
 }
 
@@ -280,6 +282,7 @@ function saveOnlinePeriod(payload) {
   requireAuth_(p.fullName, p.token);
   validateDate_(p.date);
   assertNotHoliday_(p.date);
+  assertNotFuture_(p.date);
   const fullName = clean_(p.fullName);
   const period = clean_(p.period);
   if (!fullName || !period) throw new Error('ข้อมูลครูหรือคาบไม่ครบ');
@@ -380,6 +383,7 @@ function saveOnlinePeriod(payload) {
 function submitOnlineReport(dateStr, fullName, token) {
   requireAuth_(fullName, token);
   assertNotHoliday_(dateStr);
+  assertNotFuture_(dateStr);
   const data = buildOnlineReportData_(dateStr, fullName);
   if (!data.periods.length) throw new Error('ไม่พบคาบสอนในวันนี้');
   const notSaved = data.periods.filter(function (x) { return !x.saved; });
@@ -969,6 +973,13 @@ function getHolidays_() {
     if (/^\d{4}-\d{2}-\d{2}$/.test(d)) out[d] = clean_(r[1]) || 'วันหยุด';
   });
   return out;
+}
+
+/** รายงานได้เฉพาะวันนี้หรือย้อนหลัง ห้ามรายงานล่วงหน้า (ยึดเวลาเซิร์ฟเวอร์ Asia/Bangkok) */
+function assertNotFuture_(dateStr) {
+  if (String(dateStr) > todayStr_()) {
+    throw new Error('ยังรายงาน' + thaiDateLabel_(dateStr) + ' ล่วงหน้าไม่ได้ ·รายงานได้เฉพาะวันนี้หรือย้อนหลังเท่านั้น');
+  }
 }
 
 function assertNotHoliday_(dateStr) {
