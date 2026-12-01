@@ -1,5 +1,5 @@
 # คู่มือติดตั้งและใช้งาน: ระบบรายงานการจัดการเรียนการสอนออนไลน์
-### ระหว่างวันที่ 9–21 ธันวาคม 2569 · โรงเรียนกุดชุมวิทยาคม · เวอร์ชัน 1.5
+### ระหว่างวันที่ 9–21 ธันวาคม 2569 · โรงเรียนกุดชุมวิทยาคม · เวอร์ชัน 1.6
 
 | | ลิงก์ |
 |---|---|
@@ -37,13 +37,12 @@ docs/  (หน้าเว็บ)  ──fetch──►  Google Apps Script Web 
 | `Index.html` · `Stylesheet.html` · `JavaScript.html` · `Admin.html` | หน้าเว็บ (ต้นฉบับ) |
 | `PdfTemplate_Online.html` | เทมเพลต PDF รายงานสอนออนไลน์ |
 | `PdfTemplate_Daily.html` | เทมเพลต PDF สรุปรายวัน |
-| `PdfTemplate_FieldTrip.html` | เทมเพลต PDF ทัศนศึกษา (ปิดใช้งานแล้ว — วางไว้ได้ ไม่กระทบ) |
 | `Logo.html` | ตราโรงเรียนแบบ base64 (ต้นฉบับ `assets/school-logo.png`) |
 | `appsscript.json` | Manifest: Time zone, สิทธิ์, Web App |
 | `docs/` | หน้าเว็บสำหรับ GitHub Pages (สร้างอัตโนมัติด้วย `python tools/build_web.py`) |
 | `docs/config.js` | **Web App URL** (`.../exec`) — แก้เมื่อ Deploy ใหม่ได้ URL ใหม่ |
 | `tools/` | สคริปต์แปลงตารางสอน PDF/Excel และสร้างหน้าเว็บ |
-| `data/` | ข้อมูลจริง (ครู ตารางสอน ห้องเรียน) — **มีเฉพาะในไฟล์ zip ไม่ขึ้น GitHub** |
+| `data/` | ข้อมูลจริง (ครู ตารางสอน) — **มีเฉพาะในไฟล์ zip ไม่ขึ้น GitHub** |
 
 ---
 
@@ -72,7 +71,7 @@ ROOT/
 2. **＋ (Add a file) → Script** สร้างทีละไฟล์ (พิมพ์ชื่อ **ไม่ต้องใส่ .gs**) แล้ววางโค้ด:
    `Api` · `PdfService` · `AdminService` · `NotifyService`
 3. **＋ → HTML** สร้างทีละไฟล์ (**ไม่ต้องใส่ .html**) แล้ววางโค้ด:
-   `Index` · `Stylesheet` · `JavaScript` · `Admin` · `PdfTemplate_Online` · `PdfTemplate_Daily` · `PdfTemplate_FieldTrip` · `Logo`
+   `Index` · `Stylesheet` · `JavaScript` · `Admin` · `PdfTemplate_Online` · `PdfTemplate_Daily` · `Logo`
    > `Logo`: เปิด `Logo.html` ด้วย Notepad → Ctrl+A → คัดลอก (ข้อความยาวบรรทัดเดียว ขึ้นต้น `data:image/png;base64,`) → วางแทนเนื้อหาเดิมทั้งหมด
 4. **Project Settings (⚙️) → ติ๊ก Show "appsscript.json"** → เปิด `appsscript.json` → วางโค้ด
 5. **💾 Save** (Ctrl+S)
@@ -82,7 +81,7 @@ ROOT/
 ### ขั้นที่ 4 — สร้างฐานข้อมูล
 1. dropdown ด้านบนเลือก `setupDatabase` → **▶ Run**
 2. ขอสิทธิ์ครั้งแรก: **Review permissions** → เลือกบัญชี → "Google hasn't verified this app" → **Advanced → Go to … (unsafe)** → **Allow**
-3. ชีตที่ได้: `Teachers`, `Timetable`, `Classrooms`, `Online_Reports`, `FieldTrip_Reports`, `Holidays` (มีวันรัฐธรรมนูญ 10 ธ.ค.), `Admin_Log` — ช่วงนี้มีข้อมูลตัวอย่าง
+3. ชีตที่ได้: `Teachers`, `Timetable`, `Online_Reports`, `Holidays` (มีวันรัฐธรรมนูญ 10 ธ.ค.), `Admin_Log` — ช่วงนี้มีข้อมูลตัวอย่าง
 4. รีโหลดชีต → มีเมนู **ระบบรายงานออนไลน์**
 
 ### ขั้นที่ 5 — นำเข้าข้อมูลจริง
@@ -92,11 +91,10 @@ ROOT/
 |---|---|
 | `Teachers.csv` | ครู 103 คน · 9 กลุ่มสาระ (รวมแนะแนว · ไม่รวมผู้บริหาร) |
 | `Timetable.csv` | 1,998 คาบ/สัปดาห์ · รหัสวิชาตามตารางสอน ชื่อวิชาตามคำสั่งสอน 2/2569 |
-| `Classrooms.csv` | ม.1/1–ม.6/11 รวม 61 ห้อง |
 | `ข้อมูลระบบรายงาน_KCW_2-69.xlsx` | ข้อมูลชุดเดียวกันใน Excel + ชีตสรุป (ไว้เปิดดู/ส่งฝ่ายวิชาการ) |
 | `Timetable_check.csv` | 14 รายการไว้ตรวจทาน ไม่กระทบการใช้งาน |
 
-ทำทีละชีต `Teachers` → `Timetable` → `Classrooms`:
+ทำทีละชีต `Teachers` → `Timetable`:
 1. คลิกแท็บชีต → **ไฟล์ → นำเข้า → อัปโหลด** → เลือก CSV ชื่อเดียวกัน
 2. ตำแหน่งนำเข้า: **แทนที่ชีตปัจจุบัน**
 3. **เอาเครื่องหมายถูกออก** ที่ "แปลงข้อความเป็นตัวเลข วันที่ และสูตร"
@@ -113,7 +111,6 @@ ROOT/
 |---|---|
 | `Teachers` | `Full_Name` สะกดตรงกับ `Timetable` (ไม่สนช่องว่าง) |
 | `Timetable` | `Day_Of_Week` = จันทร์ / อังคาร / พุธ / พฤหัสบดี / ศุกร์ · `Period` = 1, 2, 3… · 1 แถว = 1 คาบ |
-| `Classrooms` | `Grade_Level` เช่น `ม.1` · `Room` เช่น `1` |
 
 ### ขั้นที่ 6 — ตั้งรหัสผู้ดูแลระบบ
 เมนู **ระบบรายงานออนไลน์ → ตั้ง/เปลี่ยนรหัสผู้ดูแลระบบ** → อย่างน้อย 8 ตัวอักษร
@@ -228,6 +225,11 @@ ROOT/
 
 > กด **New deployment** จะได้ URL ใหม่ → ต้องแก้ `docs/config.js` และ Webhook LINE ด้วย
 
+### อัปเดตเป็น v1.6 (ตัดทัศนศึกษา) — ทำเพิ่ม
+1. Apps Script: **ลบไฟล์** `PdfTemplate_FieldTrip` (คลิก ⋮ ข้างชื่อไฟล์ → Delete)
+2. Google Sheet: ลบชีต `FieldTrip_Reports` และ `Classrooms` ได้ (คลิกขวาที่แท็บ → ลบ) — ระบบไม่ใช้แล้ว
+3. Google Drive: ลบโฟลเดอร์ `Images/FieldTrip` และ `PDF/FieldTrip` ได้ (ถ้ามี)
+
 ### แก้โค้ดหน้าเว็บเอง
 แก้ `Index.html` / `Stylesheet.html` / `JavaScript.html` / `Admin.html` → `pip install pillow` → `python tools/build_web.py` → commit + push โฟลเดอร์ `docs/` · และวางไฟล์เดียวกันใน Apps Script (สำหรับลิงก์สำรอง)
 
@@ -245,7 +247,7 @@ ROOT/
 - **ความเร็ว**: แคชตารางสอนรายครู, อ่านชีตครู/ตารางสอนครั้งเดียวต่อคำขอ, จำ ID โฟลเดอร์ Drive, แชร์โฟลเดอร์รูปครั้งเดียว
 - **LockService**: การเขียนชีตทั้งหมดอยู่ใน Lock (รอสูงสุด 30 วินาที) · อัปโหลดรูป/สร้าง PDF ทำนอก Lock
 - **ความปลอดภัย**: รหัสครู/ผู้ดูแลเก็บแบบ salt + SHA-256 · token มีลายเซ็น HMAC หมดอายุ 8 ชม. · API เรียกได้เฉพาะฟังก์ชันที่อนุญาต
-- **ทัศนศึกษา**: ปิดเมนูแล้ว (`FIELDTRIP_ENABLED = false` ใน `Code.gs`) ชีต `FieldTrip_Reports` เก็บไว้ไม่กระทบ
+- **ขอบเขต**: ระบบมีเฉพาะรายงานการสอนออนไลน์ (ตัดระบบทัศนศึกษาออกทั้งหมดใน v1.6)
 
 ## แก้ปัญหาที่พบบ่อย
 
@@ -274,7 +276,8 @@ ROOT/
 
 | เวอร์ชัน | เปลี่ยนแปลง | ไฟล์ที่ต้องวางทับใน Apps Script |
 |---|---|---|
-| **1.5** | PDF ดีไซน์ใหม่สีสดใส, รูปจัดกึ่งกลาง, ลงนาม 2 คน · ปิดเมนูทัศนศึกษา · บันทึกเร็วขึ้น · เมนูล้างแคชตารางสอน | `Code.gs` `Api.gs` `PdfService.gs` `PdfTemplate_Online` `Index` `JavaScript` `Admin` |
+| **1.6** | **ตัดระบบทัศนศึกษาออกทั้งหมด** (หน้าเว็บ, API, PDF, หน้าผู้ดูแล, สรุปรายวัน, หน้าติดตาม) และตัดชีต `Classrooms` ที่ใช้เฉพาะทัศนศึกษา | `Code.gs` `Api.gs` `PdfService.gs` `AdminService.gs` `PdfTemplate_Daily` `Index` `JavaScript` `Stylesheet` `Admin` · **ลบ** `PdfTemplate_FieldTrip` |
+| 1.5 | PDF ดีไซน์ใหม่สีสดใส, รูปจัดกึ่งกลาง, ลงนาม 2 คน · ปิดเมนูทัศนศึกษา · บันทึกเร็วขึ้น · เมนูล้างแคชตารางสอน | `Code.gs` `Api.gs` `PdfService.gs` `PdfTemplate_Online` `Index` `JavaScript` `Admin` |
 | 1.4 | หน้าเว็บบน GitHub Pages · รองรับ Android/iPhone/iPad/PC · ติดตั้งเป็นแอป · แจ้งเตือนเน็ตหลุด | เพิ่ม `Api.gs` · `Code.gs` `NotifyService.gs` `Index` `JavaScript` `Stylesheet` |
 | 1.3 | หน้าผู้ดูแลระบบ, PDF สรุปรายวัน, ปลดล็อก, แจ้งเตือน LINE/Telegram · ชื่อวิชาจาก Excel คำสั่งสอน | เพิ่ม `AdminService.gs` `NotifyService.gs` `Admin` `PdfTemplate_Daily` |
 | 1.2 | รหัสผ่านครู, วันหยุด, หน้าติดตามการส่ง | — |

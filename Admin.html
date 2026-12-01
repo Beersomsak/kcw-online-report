@@ -51,11 +51,9 @@
     <div data-adm-pane="reports" class="hidden space-y-4">
       <div class="card p-4 sm:p-6">
         <p class="text-sm text-slate-600 mb-3"><b>ปลดล็อก</b> รายงานสอนออนไลน์ที่ส่งสมบูรณ์แล้ว → กลับเป็นร่าง ให้ครูแก้ไขและกดยืนยันส่งใหม่ (PDF เดิมถูกย้ายไปถังขยะ)</p>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
           <label class="field"><span class="field-label">ค้นหาชื่อครู</span><input id="adm-r-q" type="search" class="input" placeholder="พิมพ์ชื่อ..."></label>
           <label class="field"><span class="field-label">วันที่</span><select id="adm-r-date" class="input"></select></label>
-          <label class="field"><span class="field-label">ประเภท</span>
-            <select id="adm-r-type" class="input"><option value="">ทั้งหมด</option><option value="ONLINE">สอนออนไลน์</option></select></label>
           <label class="field"><span class="field-label">สถานะ</span>
             <select id="adm-r-status" class="input"><option value="">ทั้งหมด</option><option value="COMPLETED">สมบูรณ์</option><option value="DRAFT">ร่าง</option></select></label>
         </div>
@@ -63,7 +61,7 @@
       <div class="card overflow-hidden"><div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead class="bg-brand-900 text-white"><tr>
-            <th class="th">วันที่</th><th class="th">ประเภท</th><th class="th">ชื่อครู</th><th class="th">รายละเอียด</th><th class="th text-center">สถานะ</th><th class="th text-center">จัดการ</th>
+            <th class="th">วันที่</th><th class="th">ชื่อครู</th><th class="th">รายละเอียด</th><th class="th text-center">สถานะ</th><th class="th text-center">จัดการ</th>
           </tr></thead>
           <tbody id="adm-r-body"></tbody>
         </table>
@@ -198,7 +196,7 @@ const ADM = { token: null, exp: 0, data: null, tab: 'daily', bound: false, holid
 try { Object.assign(ADM, JSON.parse(sessionStorage.getItem(ADM_KEY) || '{}')); } catch (e) { /* ignore */ }
 
 const ACTION_LABEL = {
-  ADMIN_LOGIN: 'เข้าสู่ระบบผู้ดูแล', SET_ADMIN_PASSWORD: 'ตั้งรหัสผู้ดูแล', UNLOCK_ONLINE: 'ปลดล็อกรายงาน', DELETE_FIELDTRIP: 'ลบรายงานทัศนศึกษา',
+  ADMIN_LOGIN: 'เข้าสู่ระบบผู้ดูแล', SET_ADMIN_PASSWORD: 'ตั้งรหัสผู้ดูแล', UNLOCK_ONLINE: 'ปลดล็อกรายงาน',
   RESET_PIN: 'รีเซ็ตรหัสครู', SAVE_HOLIDAYS: 'บันทึกวันหยุด', DAILY_PDF: 'สร้าง PDF สรุปรายวัน', SAVE_NOTIFY: 'ตั้งค่าแจ้งเตือน',
   TEST_NOTIFY: 'ทดสอบแจ้งเตือน', SEND_REMINDER: 'ส่งแจ้งเตือน', AUTO_REMINDER: 'แจ้งเตือนอัตโนมัติ', AUTO_REMINDER_ERROR: 'แจ้งเตือนอัตโนมัติล้มเหลว'
 };
@@ -352,22 +350,19 @@ function admRenderDaily(s) {
 
 // ---------- จัดการรายงาน ----------
 function admRenderReports() {
-  const q = $('#adm-r-q').value.trim().replace(/\s/g, ''), date = $('#adm-r-date').value, type = $('#adm-r-type').value, status = $('#adm-r-status').value;
+  const q = $('#adm-r-q').value.trim().replace(/\s/g, ''), date = $('#adm-r-date').value, status = $('#adm-r-status').value;
   const rows = ADM.data.reports.map((it, i) => ({ it, i })).filter(({ it }) =>
-    (!q || it.fullName.replace(/\s/g, '').includes(q)) && (!date || it.date === date) && (!type || it.type === type) && (!status || it.status === status));
+    (!q || it.fullName.replace(/\s/g, '').includes(q)) && (!date || it.date === date) && (!status || it.status === status));
   $('#adm-r-body').innerHTML = rows.length ? rows.map(({ it, i }) => {
-    const online = it.type === 'ONLINE';
     const st = it.status === 'COMPLETED' ? '<span class="badge green">✔ สมบูรณ์</span>' : `<span class="badge amber">📝 ร่าง ${it.savedCount}/${it.total}</span>`;
     const pdf = it.pdf ? `<a class="btn-sm gray" href="${esc(it.pdf.view)}" target="_blank" rel="noopener" title="เปิด PDF">📄</a>` : '';
     let act = '';
-    if (online && it.status === 'COMPLETED') act = `<button class="btn-sm amber" data-adm-unlock="${i}">🔓 ปลดล็อก</button>`;
-    if (!online) act = `<button class="btn-sm danger" data-adm-del="${i}">🗑 ลบ</button>`;
+    if (it.status === 'COMPLETED') act = `<button class="btn-sm amber" data-adm-unlock="${i}">🔓 ปลดล็อก</button>`;
     return `<tr><td class="td whitespace-nowrap">${esc(it.dateLabel)}</td>
-      <td class="td">${online ? '<span class="badge blue">💻 ออนไลน์</span>' : '<span class="badge purple">🚌 ทัศนศึกษา</span>'}</td>
       <td class="td font-medium whitespace-nowrap">${esc(it.fullName)}<div class="text-xs text-slate-400">${esc(it.department)}</div></td>
       <td class="td text-slate-500">${esc(it.detail)}</td><td class="td text-center">${st}</td>
       <td class="td text-center"><div class="flex gap-1 justify-center">${act}${pdf}</div></td></tr>`;
-  }).join('') : '<tr><td colspan="6" class="td text-center text-slate-400 py-8">ไม่พบรายการ</td></tr>';
+  }).join('') : '<tr><td colspan="5" class="td text-center text-slate-400 py-8">ไม่พบรายการ</td></tr>';
 }
 
 async function askReason(title, text, color) {
@@ -383,17 +378,6 @@ async function admUnlock(it) {
   try {
     const r = await withLoading('กำลังปลดล็อก...', () => adminApi('adminUnlockOnline', it.date, it.fullName, reason));
     toast.fire({ icon: 'success', title: `ปลดล็อกแล้ว (${r.unlocked} คาบ)` });
-    S.reportsLoaded = false; S.track = null;
-    await loadAdmin();
-  } catch (e) { alertError(e); }
-}
-
-async function admDeleteTrip(it) {
-  const reason = await askReason('ลบรายงานทัศนศึกษา?', `${esc(it.fullName)}<br>${esc(it.dateLabel)} · ${esc(it.detail)}<br><span class="text-sm text-red-600">รูปภาพและ PDF ถูกย้ายไปถังขยะ</span>`, '#dc2626');
-  if (reason == null) return;
-  try {
-    await withLoading('กำลังลบ...', () => adminApi('adminDeleteFieldTrip', it.reportId, reason));
-    toast.fire({ icon: 'success', title: 'ลบรายงานแล้ว' });
     S.reportsLoaded = false; S.track = null;
     await loadAdmin();
   } catch (e) { alertError(e); }
@@ -558,12 +542,11 @@ function admBind() {
   $('#adm-daily-view').addEventListener('click', admViewDaily);
   $('#adm-daily-pdf').addEventListener('click', admMakeDailyPdf);
   $('#adm-daily-date').addEventListener('change', () => { $('#adm-daily-pdf-links').innerHTML = ''; admViewDaily(); });
-  ['#adm-r-date', '#adm-r-type', '#adm-r-status'].forEach(s => $(s).addEventListener('change', admRenderReports));
+  ['#adm-r-date', '#adm-r-status'].forEach(s => $(s).addEventListener('change', admRenderReports));
   $('#adm-r-q').addEventListener('input', admRenderReports);
   $('#adm-r-body').addEventListener('click', e => {
-    const u = e.target.closest('[data-adm-unlock]'), d = e.target.closest('[data-adm-del]');
+    const u = e.target.closest('[data-adm-unlock]');
     if (u) admUnlock(ADM.data.reports[+u.dataset.admUnlock]);
-    if (d) admDeleteTrip(ADM.data.reports[+d.dataset.admDel]);
   });
   ['#adm-t-dept', '#adm-t-pin'].forEach(s => $(s).addEventListener('change', admRenderTeachers));
   $('#adm-t-q').addEventListener('input', admRenderTeachers);

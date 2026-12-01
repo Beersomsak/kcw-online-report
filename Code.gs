@@ -1,5 +1,5 @@
 /**
- * ระบบรายงานการจัดการเรียนการสอนออนไลน์ / การนำนักเรียนไปทัศนศึกษา
+ * ระบบรายงานการจัดการเรียนการสอนออนไลน์
  * ระหว่างวันที่ 9–21 ธันวาคม 2569  โรงเรียนกุดชุมวิทยาคม
  *
  * Code.gs : Routing, API endpoints, Sheet CRUD, LockService
@@ -21,19 +21,14 @@ const AUTO_ROOT_FOLDER_NAME = 'ระบบรายงานการสอน�
 const TEACHING_MODES = ['On Line', 'On Hand', 'On Demand'];
 const ONLINE_MIN_IMAGES = 2;
 const ONLINE_MAX_IMAGES = 3;
-const FIELDTRIP_ENABLED = false;       // v1.5: ปิดเมนูรายงานทัศนศึกษา
 // ผู้ลงนามท้ายรายงาน PDF (นอกจากผู้รายงาน)
 const PDF_SIGNER_NAME = 'นางสุกัญญา สัมปันโณ';
 const PDF_SIGNER_TITLE = 'รองผู้อำนวยการกลุ่มบริหารวิชาการ';
-const FT_MIN_IMAGES = 1;
-const FT_MAX_IMAGES = 2;
 
 const SHEET = {
   TEACHERS: 'Teachers',
   TIMETABLE: 'Timetable',
-  CLASSROOMS: 'Classrooms',
   ONLINE: 'Online_Reports',
-  FIELDTRIP: 'FieldTrip_Reports',
   HOLIDAYS: 'Holidays',
   ADMIN_LOG: 'Admin_Log'
 };
@@ -48,12 +43,9 @@ const HEADERS = {
   Holidays: ['Holiday_Date', 'Holiday_Name'],
   Admin_Log: ['Timestamp', 'Action', 'Detail'],
   Timetable: ['Full_Name', 'Day_Of_Week', 'Period', 'Subject_Code', 'Subject_Name', 'Class_Room'],
-  Classrooms: ['Grade_Level', 'Room'],
   Online_Reports: ['Report_ID', 'Report_Date', 'Department', 'Full_Name', 'Period', 'Subject_Code',
     'Subject_Name', 'Class_Room', 'Present_Count', 'Absent_Count', 'Sick_Count', 'Leave_Count',
-    'Teaching_Mode', 'Image_URLs', 'Period_Status', 'Report_Status', 'PDF_URL', 'Updated_At'],
-  FieldTrip_Reports: ['Report_ID', 'Report_Date', 'Department', 'Full_Name', 'Grade_Level', 'Room',
-    'Student_Count', 'Locations_JSON', 'Report_Status', 'PDF_URL', 'Updated_At']
+    'Teaching_Mode', 'Image_URLs', 'Period_Status', 'Report_Status', 'PDF_URL', 'Updated_At']
 };
 
 /** คอลัมน์ที่ต้องเก็บเป็นข้อความล้วน (กัน Sheets แปลง 2026-12-09 / 1/2 เป็นวันที่) */
@@ -61,9 +53,7 @@ const TEXT_COLUMNS = {
   Teachers: ['Teacher_ID', 'Department', 'Full_Name', 'PIN_Hash', 'PIN_Set_At'],
   Holidays: ['Holiday_Date', 'Holiday_Name'],
   Timetable: ['Full_Name', 'Day_Of_Week', 'Period', 'Subject_Code', 'Subject_Name', 'Class_Room'],
-  Classrooms: ['Grade_Level', 'Room'],
-  Online_Reports: ['Report_ID', 'Report_Date', 'Period', 'Subject_Code', 'Class_Room', 'Updated_At'],
-  FieldTrip_Reports: ['Report_ID', 'Report_Date', 'Grade_Level', 'Room', 'Updated_At']
+  Online_Reports: ['Report_ID', 'Report_Date', 'Period', 'Subject_Code', 'Class_Room', 'Updated_At']
 };
 
 const THAI_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
@@ -147,7 +137,6 @@ function setupDatabase() {
 function seedMockData_(ss) {
   const teachersSh = ss.getSheetByName(SHEET.TEACHERS);
   const ttSh = ss.getSheetByName(SHEET.TIMETABLE);
-  const clsSh = ss.getSheetByName(SHEET.CLASSROOMS);
 
   const mockTeachers = [
     ['T001', 'ภาษาไทย', 'นางสาวกานดา ใจงาม', 'ท', 'ภาษาไทย'],
@@ -166,14 +155,6 @@ function seedMockData_(ss) {
   if (teachersSh.getLastRow() <= 1) {
     const rows = mockTeachers.map(function (t) { return [t[0], t[1], t[2]]; });
     teachersSh.getRange(2, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
-  }
-
-  if (clsSh.getLastRow() <= 1) {
-    const rows = [];
-    for (let g = 1; g <= 6; g++) {
-      for (let r = 1; r <= 4; r++) rows.push(['ม.' + g, String(r)]);
-    }
-    clsSh.getRange(2, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
   }
 
   const holSh = ss.getSheetByName(SHEET.HOLIDAYS);
@@ -219,28 +200,15 @@ function getInitData() {
     });
   const departments = unique_(teachers.map(function (t) { return t.dept; }).filter(String));
 
-  const classMap = {};
-  readObjects_(SHEET.CLASSROOMS).forEach(function (c) {
-    const g = clean_(c.Grade_Level), r = clean_(c.Room);
-    if (!g || !r) return;
-    (classMap[g] = classMap[g] || []);
-    if (classMap[g].indexOf(r) === -1) classMap[g].push(r);
-  });
-  Object.keys(classMap).forEach(function (g) { classMap[g].sort(naturalCompare_); });
-  const grades = Object.keys(classMap).sort(naturalCompare_);
-
   return {
     school: SCHOOL_NAME,
     periodLabel: REPORT_PERIOD_LABEL,
     dates: buildDateList_(),
     departments: departments,
     teachers: teachers,
-    grades: grades,
-    rooms: classMap,
     teachingModes: TEACHING_MODES,
     limits: {
-      onlineMin: ONLINE_MIN_IMAGES, onlineMax: ONLINE_MAX_IMAGES,
-      ftMin: FT_MIN_IMAGES, ftMax: FT_MAX_IMAGES
+      onlineMin: ONLINE_MIN_IMAGES, onlineMax: ONLINE_MAX_IMAGES
     }
   };
 }
@@ -443,84 +411,6 @@ function submitOnlineReport(dateStr, fullName, token) {
   return { reportId: data.reportId, pdf: pdfLinks_(pdfFile.getId()) };
 }
 
-// ================== API: FIELD TRIP ==================
-/**
- * payload: {date, dept, fullName, grade, room, studentCount, locations:[{name, images:[base64]}]}
- */
-function saveFieldTrip(payload) {
-  if (!FIELDTRIP_ENABLED) throw new Error('เมนูรายงานทัศนศึกษาถูกปิดใช้งานแล้ว');
-  const p = payload || {};
-  requireAuth_(p.fullName, p.token);
-  validateDate_(p.date);
-  const fullName = clean_(p.fullName);
-  const dept = clean_(p.dept);
-  const grade = clean_(p.grade);
-  const room = clean_(p.room);
-  if (!dept) throw new Error('กรุณาเลือกกลุ่มสาระการเรียนรู้');
-  if (!fullName) throw new Error('กรุณาเลือกชื่อครู');
-  if (!grade || !room) throw new Error('กรุณาเลือกระดับชั้นและห้อง');
-
-  const validRoom = readObjects_(SHEET.CLASSROOMS).some(function (c) {
-    return clean_(c.Grade_Level) === grade && clean_(c.Room) === room;
-  });
-  if (!validRoom) throw new Error('ไม่พบห้อง ' + grade + '/' + room + ' ในระบบ');
-
-  const studentCount = Number(p.studentCount);
-  if (!Number.isInteger(studentCount) || studentCount <= 0) throw new Error('จำนวนนักเรียนต้องเป็นจำนวนเต็มมากกว่า 0');
-
-  const locations = Array.isArray(p.locations) ? p.locations : [];
-  if (!locations.length) throw new Error('ต้องมีสถานที่อย่างน้อย 1 แห่ง');
-  locations.forEach(function (loc, i) {
-    if (!clean_(loc.name)) throw new Error('กรุณากรอกชื่อสถานที่ลำดับที่ ' + (i + 1));
-    const n = Array.isArray(loc.images) ? loc.images.length : 0;
-    if (n < FT_MIN_IMAGES || n > FT_MAX_IMAGES) {
-      throw new Error('สถานที่ลำดับที่ ' + (i + 1) + ' ต้องมีรูป ' + FT_MIN_IMAGES + '–' + FT_MAX_IMAGES + ' รูป');
-    }
-  });
-
-  const reportId = 'FT-' + p.date.replace(/-/g, '') + '-' +
-    Utilities.formatDate(new Date(), TZ, 'HHmmss') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-  const folder = getFolderPath_(['Images', 'FieldTrip', p.date, reportId]);
-
-  const uploadedAll = [];
-  try {
-    const locs = locations.map(function (loc, i) {
-      const urls = loc.images.map(function (b64, j) {
-        const u = uploadImage_(b64, folder, 'L' + (i + 1) + '_' + (j + 1) + '.jpg');
-        uploadedAll.push(u);
-        return u;
-      });
-      return { name: clean_(loc.name), images: urls };
-    });
-
-    const record = {
-      Report_ID: reportId,
-      Report_Date: p.date,
-      Department: getTeacherDept_(fullName) || dept,
-      Full_Name: fullName,
-      Grade_Level: grade,
-      Room: room,
-      Student_Count: studentCount,
-      Locations_JSON: JSON.stringify(locs),
-      Report_Status: 'COMPLETED',
-      PDF_URL: '',
-      Updated_At: nowStr_()
-    };
-
-    const pdfFile = createFieldTripPdf_(record, locs); // PdfService.gs
-    record.PDF_URL = pdfLinks_(pdfFile.getId()).view;
-
-    withLock_(function () {
-      writeRecord_(getSheet_(SHEET.FIELDTRIP), null, record);
-    });
-
-    return { reportId: reportId, pdf: pdfLinks_(pdfFile.getId()) };
-  } catch (err) {
-    trashUrls_(uploadedAll);
-    throw err;
-  }
-}
-
 // ================== API: REPORT LIST ==================
 function getReportList() {
   // นับจำนวนคาบในตารางสอนต่อ ครู|วัน
@@ -567,28 +457,6 @@ function getReportList() {
     };
   });
 
-  readObjects_(SHEET.FIELDTRIP).forEach(function (r) {
-    if (!clean_(r.Report_ID)) return;
-    let locs = [];
-    try { locs = JSON.parse(r.Locations_JSON || '[]'); } catch (e) { /* ignore */ }
-    const pdfId = extractDriveId_(r.PDF_URL);
-    items.push({
-      type: 'FIELDTRIP',
-      reportId: clean_(r.Report_ID),
-      date: clean_(r.Report_Date),
-      dateLabel: safeThaiDate_(clean_(r.Report_Date)),
-      department: clean_(r.Department),
-      fullName: clean_(r.Full_Name),
-      detail: clean_(r.Grade_Level) + '/' + clean_(r.Room) + ' · ' + clean_(r.Student_Count) + ' คน · ' +
-        locs.length + ' สถานที่',
-      savedCount: null,
-      total: null,
-      status: clean_(r.Report_Status) || 'COMPLETED',
-      pdf: pdfId ? pdfLinks_(pdfId) : null,
-      updatedAt: clean_(r.Updated_At)
-    });
-  });
-
   items.sort(function (a, b) {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     return a.updatedAt < b.updatedAt ? 1 : -1;
@@ -599,7 +467,7 @@ function getReportList() {
 // ================== API: TRACKING (ติดตามการส่ง) ==================
 /**
  * ตารางครู × วันทำการ สถานะต่อช่อง:
- * DONE = ส่งฉบับสมบูรณ์, FIELDTRIP = มีรายงานทัศนศึกษา (นับว่าส่งแล้ว), DRAFT = กรอกค้าง,
+ * DONE = ส่งฉบับสมบูรณ์, DRAFT = กรอกค้าง,
  * MISSING = มีคาบสอนแต่ยังไม่ส่ง (ถึงกำหนดแล้ว), UPCOMING = ยังไม่ถึงวัน, NONE = ไม่มีคาบสอน, HOLIDAY = วันหยุด
  */
 function getTrackingData() {
@@ -638,15 +506,10 @@ function buildStatusMaps_() {
     if (['SAVED_DRAFT', 'COMPLETED'].indexOf(clean_(r.Period_Status)) > -1) o.saved++;
     if (clean_(r.Report_Status) === 'COMPLETED') o.completed = true;
   });
-  const ft = {};
-  readObjects_(SHEET.FIELDTRIP).forEach(function (r) {
-    const key = clean_(r.Report_Date) + '|' + normName_(r.Full_Name);
-    ft[key] = (ft[key] || 0) + 1;
-  });
   const teachers = readObjects_(SHEET.TEACHERS)
     .filter(function (t) { return clean_(t.Full_Name); })
     .map(function (t) { return { name: clean_(t.Full_Name), dept: clean_(t.Department) }; });
-  return { ttCount: ttCount, online: online, ft: ft, teachers: teachers };
+  return { ttCount: ttCount, online: online, teachers: teachers };
 }
 
 /** สถานะของครู 1 คนใน 1 วัน (d = รายการจาก buildDateList_) */
@@ -658,7 +521,6 @@ function dayCellStatus_(maps, name, d, today) {
   const o = maps.online[key];
   let s;
   if (o && o.completed) s = 'DONE';
-  else if (maps.ft[key]) s = 'FIELDTRIP';
   else if (o) s = 'DRAFT';
   else if (!total) s = 'NONE';
   else s = d.value > today ? 'UPCOMING' : 'MISSING';

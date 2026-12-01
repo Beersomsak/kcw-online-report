@@ -100,25 +100,6 @@ function adminUnlockOnline(token, dateStr, fullName, reason) {
   return { unlocked: count };
 }
 
-/** ลบรายงานทัศนศึกษา (ย้ายรูปและ PDF ไปถังขยะ) ให้ครูบันทึกใหม่ */
-function adminDeleteFieldTrip(token, reportId, reason) {
-  requireAdmin_(token);
-  let info = '';
-  withLock_(function () {
-    const sh = getSheet_(SHEET.FIELDTRIP);
-    const r = readObjects_(SHEET.FIELDTRIP).filter(function (x) { return clean_(x.Report_ID) === clean_(reportId); })[0];
-    if (!r) throw new Error('ไม่พบรายงาน ' + reportId);
-    let urls = [];
-    try { JSON.parse(r.Locations_JSON || '[]').forEach(function (l) { urls = urls.concat(l.images || []); }); } catch (e) { /* ignore */ }
-    if (clean_(r.PDF_URL)) urls.push(r.PDF_URL);
-    sh.deleteRow(r._row);
-    info = clean_(r.Full_Name) + ' | ' + clean_(r.Report_Date) + ' | ' + clean_(r.Grade_Level) + '/' + clean_(r.Room);
-    trashUrls_(urls);
-  });
-  adminLog_('DELETE_FIELDTRIP', reportId + ' | ' + info + (reason ? ' | เหตุผล: ' + reason : ''));
-  return { deleted: reportId };
-}
-
 // ================== รหัสครู ==================
 function adminResetPin(token, fullName) {
   requireAdmin_(token);
@@ -165,10 +146,10 @@ function buildDailySummary_(dateStr) {
 
   maps.teachers.forEach(function (t) {
     const c = dayCellStatus_(maps, t.name, d, today);
-    if (['DONE', 'FIELDTRIP', 'DRAFT', 'MISSING', 'UPCOMING'].indexOf(c.s) === -1) return; // ไม่มีคาบ/วันหยุด
+    if (['DONE', 'DRAFT', 'MISSING', 'UPCOMING'].indexOf(c.s) === -1) return; // ไม่มีคาบ/วันหยุด
     const g = depts[t.dept] = depts[t.dept] || { dept: t.dept, teachers: 0, done: 0, draft: 0, missing: 0, periods: 0, present: 0, absent: 0, sick: 0, leave: 0 };
     g.teachers++; totals.teachers++;
-    if (c.s === 'DONE' || c.s === 'FIELDTRIP') { g.done++; totals.done++; }
+    if (c.s === 'DONE') { g.done++; totals.done++; }
     else if (c.s === 'DRAFT') { g.draft++; totals.draft++; drafts.push({ name: t.name, dept: t.dept, saved: c.saved, total: c.total }); }
     else { g.missing++; totals.missing++; missing.push({ name: t.name, dept: t.dept, total: c.total }); }
   });
@@ -187,19 +168,12 @@ function buildDailySummary_(dateStr) {
     if (m) modes[m] = (modes[m] || 0) + 1;
   });
 
-  const trips = readObjects_(SHEET.FIELDTRIP).filter(function (r) { return clean_(r.Report_Date) === dateStr; }).map(function (r) {
-    let locs = [];
-    try { locs = JSON.parse(r.Locations_JSON || '[]'); } catch (e) { /* ignore */ }
-    return { name: clean_(r.Full_Name), dept: clean_(r.Department), cls: clean_(r.Grade_Level) + '/' + clean_(r.Room),
-      students: Number(r.Student_Count) || 0, locations: locs.map(function (l) { return l.name; }) };
-  });
-
   const deptList = Object.keys(depts).sort(naturalCompare_).map(function (k) { return depts[k]; });
   const byDept = function (a, b) { return naturalCompare_(a.dept, b.dept) || naturalCompare_(a.name, b.name); };
   return {
     date: dateStr, dateLabel: thaiDateLabel_(dateStr), isHoliday: !!(d && d.isHoliday), holidayName: d ? d.holidayName : '',
     isWeekend: !!(d && d.isWeekend), isFuture: dateStr > today,
-    totals: totals, modes: modes, depts: deptList, missing: missing.sort(byDept), drafts: drafts.sort(byDept), trips: trips
+    totals: totals, modes: modes, depts: deptList, missing: missing.sort(byDept), drafts: drafts.sort(byDept)
   };
 }
 

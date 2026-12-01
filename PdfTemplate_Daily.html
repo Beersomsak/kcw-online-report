@@ -79,7 +79,7 @@
       <td><?= d.presentPct ?></td>
     </tr>
   </table>
-  <div class="note">จำนวนคาบและนักเรียนนับเฉพาะรายงานที่ส่งฉบับสมบูรณ์ · ครูที่มีรายงานทัศนศึกษาในวันนี้นับว่าส่งแล้ว</div>
+  <div class="note">จำนวนคาบและนักเรียนนับเฉพาะรายงานที่ส่งฉบับสมบูรณ์</div>
 
   <div class="avoid">
   <h3>2. รูปแบบการจัดการเรียนการสอน</h3>
@@ -89,19 +89,7 @@
   </table>
   </div>
 
-  <? if (d.s.trips.length) { ?>
-  <div class="avoid">
-  <h3>3. การนำนักเรียนไปทัศนศึกษา</h3>
-  <table class="grid">
-    <tr><th style="width:6%">ที่</th><th style="width:26%">ครูผู้รับผิดชอบ</th><th style="width:10%">ชั้น/ห้อง</th><th style="width:10%">นักเรียน</th><th>สถานที่</th></tr>
-    <? d.s.trips.forEach(function (t, i) { ?>
-    <tr><td><?= i + 1 ?></td><td class="l"><?= t.name ?></td><td><?= t.cls ?></td><td><?= t.students ?></td><td class="l"><?= t.locations.join(', ') ?></td></tr>
-    <? }); ?>
-  </table>
-  </div>
-  <? } ?>
-
-  <h3><?= d.s.trips.length ? '4' : '3' ?>. รายชื่อครูที่ยังไม่ส่ง / ส่งไม่ครบ</h3>
+  <h3>3. รายชื่อครูที่ยังไม่ส่ง / ส่งไม่ครบ</h3>
   <? if (!d.s.missing.length && !d.s.drafts.length) { ?>
     <div>ครูทุกคนที่มีคาบสอนส่งรายงานครบแล้ว</div>
   <? } else { ?>

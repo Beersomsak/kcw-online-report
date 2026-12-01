@@ -46,30 +46,6 @@ function createOnlinePdf_(data) {
   return savePdf_(t.evaluate().getContent(), fileName, ['PDF', 'Online']);
 }
 
-/** สร้าง PDF รายงานทัศนศึกษา → คืน Drive File */
-function createFieldTripPdf_(record, locations) {
-  const t = HtmlService.createTemplateFromFile('PdfTemplate_FieldTrip');
-  t.d = {
-    school: SCHOOL_NAME,
-    periodLabel: REPORT_PERIOD_LABEL,
-    reportId: record.Report_ID,
-    dateLabel: thaiDateLabel_(record.Report_Date),
-    department: record.Department,
-    fullName: record.Full_Name,
-    classLabel: record.Grade_Level + '/' + record.Room,
-    studentCount: record.Student_Count,
-    locations: locations.map(function (l) {
-      return { name: l.name, images: l.images.map(imageDataUri_).filter(String) };
-    }),
-    generatedAt: thaiDateTimeNow_(),
-    fontCss: getSarabunFontCss_(),
-    logo: getLogoDataUri_()
-  };
-  const fileName = 'รายงานทัศนศึกษา_' + record.Report_Date + '_' + safeName_(record.Full_Name) +
-    '_' + record.Report_ID + '.pdf';
-  return savePdf_(t.evaluate().getContent(), fileName, ['PDF', 'FieldTrip']);
-}
-
 /** สร้าง PDF สรุปรายวันสำหรับผู้บริหาร (sum มาจาก buildDailySummary_) → คืน Drive File */
 function createDailySummaryPdf_(sum) {
   const t = HtmlService.createTemplateFromFile('PdfTemplate_Daily');

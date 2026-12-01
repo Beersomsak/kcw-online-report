@@ -77,14 +77,10 @@ with open(os.path.join(OUT, 'Teachers.csv'), 'w', newline='', encoding='utf-8') 
 with open(os.path.join(OUT, 'Timetable.csv'), 'w', newline='', encoding='utf-8') as fp:
     w = csv.writer(fp); w.writerow(['Full_Name', 'Day_Of_Week', 'Period', 'Subject_Code', 'Subject_Name', 'Class_Room'])
     for r in rows: w.writerow([r['name'], r['day'], r['period'], r['code'], subj(r['code']), cls_label(r['cls'])])
-cls = sorted({r['cls'] for r in rows if r['cls']}, key=lambda c: (int(c.split('/')[0]), int(re.match(r'\d+', c.split('/')[1]).group())))
-with open(os.path.join(OUT, 'Classrooms.csv'), 'w', newline='', encoding='utf-8') as fp:
-    w = csv.writer(fp); w.writerow(['Grade_Level', 'Room'])
-    for c in cls: g, rm = c.split('/', 1); w.writerow(['ม.' + g, rm])
 # report
 names = collections.Counter(t['name'] for t in teachers)
 print('teachers', len(teachers), 'dup names', [n for n, c in names.items() if c > 1])
-print('timetable rows', len(rows), 'classrooms', len(cls))
+print('timetable rows', len(rows))
 per_t = collections.Counter(r['name'] for r in rows)
 print('no-teaching teachers', [t['name'] for t in teachers if not per_t[t['name']]])
 print('depts', collections.Counter(t['dept'] for t in teachers))

@@ -8,7 +8,6 @@ const S = {
   init: null,
   type: null,
   online: null,        // ข้อมูลที่โหลดจาก server + state ของแต่ละคาบ
-  ft: { locations: [] },
   reports: [],
   reportsLoaded: false
 };
@@ -162,7 +161,7 @@ async function logout() {
   clearAuth();
   if (S.online) { S.online.periods.forEach(p => { p.dirty = false; }); }
   resetOnlineResult();
-  ['#on-teacher', '#ft-teacher'].forEach(s => { if ($(s)) $(s).value = ''; });
+  if ($('#on-teacher')) $('#on-teacher').value = '';
   toast.fire({ icon: 'success', title: 'ออกจากระบบแล้ว' });
 }
 
@@ -355,13 +354,6 @@ function switchPage(page) {
   if (page === 'check') loadReports(!S.reportsLoaded);
   if (page === 'track') loadTracking(!S.track);
   if (page === 'admin') openAdmin();
-}
-
-function chooseType(type) {
-  S.type = type;
-  $$('.type-card').forEach(c => c.classList.toggle('active', c.dataset.type === type));
-  if ($('#form-online')) $('#form-online').classList.toggle('hidden', type !== 'online');
-  if ($('#form-fieldtrip')) $('#form-fieldtrip').classList.toggle('hidden', type !== 'fieldtrip');
 }
 
 // =========================================================
@@ -722,174 +714,6 @@ function showPdfSuccess(title, pdf) {
 }
 
 // =========================================================
-// (B) FIELD TRIP
-// =========================================================
-function initFieldTripForm() {
-  if (!$('#form-fieldtrip')) return; // เมนูทัศนศึกษาถูกปิดใช้งาน (v1.5)
-  fillSelect($('#ft-date'), dateOptions(), '-- เลือกวันที่ --');
-  fillSelect($('#ft-dept'), S.init.departments, '-- เลือกกลุ่มสาระฯ --');
-  fillSelect($('#ft-teacher'), [], '-- เลือกกลุ่มสาระฯ ก่อน --');
-  fillSelect($('#ft-grade'), S.init.grades, '-- เลือกระดับชั้น --');
-  fillSelect($('#ft-room'), [], '-- เลือกระดับชั้นก่อน --');
-
-  $('#ft-dept').addEventListener('change', () => {
-    const dept = $('#ft-dept').value;
-    fillSelect($('#ft-teacher'), dept ? teachersOf(dept) : [], dept ? '-- เลือกชื่อครู --' : '-- เลือกกลุ่มสาระฯ ก่อน --');
-    $('#ft-teacher').disabled = !dept;
-  });
-  $('#ft-teacher').addEventListener('change', async () => {
-    const name = $('#ft-teacher').value;
-    if (!name) return;
-    const tok = await ensureAuth(name);
-    if (!tok) $('#ft-teacher').value = '';
-  });
-  $('#ft-grade').addEventListener('change', () => {
-    const g = $('#ft-grade').value;
-    fillSelect($('#ft-room'), g ? (S.init.rooms[g] || []).map(r => ({ value: r, label: `${g}/${r}` })) : [], g ? '-- เลือกห้อง --' : '-- เลือกระดับชั้นก่อน --');
-    $('#ft-room').disabled = !g;
-  });
-  $('#ft-count').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^\d]/g, ''); });
-  $$('#form-fieldtrip .input').forEach(el => el.addEventListener('change', () => el.classList.remove('invalid')));
-
-  $('#ft-add-loc').addEventListener('click', () => {
-    S.ft.locations.push({ name: '', images: [] });
-    renderLocations();
-    const inputs = $$('#ft-locations [data-loc-name]');
-    inputs[inputs.length - 1].focus();
-  });
-
-  const box = $('#ft-locations');
-  box.addEventListener('input', e => {
-    const el = e.target;
-    if (el.dataset.locName != null) {
-      S.ft.locations[Number(el.dataset.locName)].name = el.value;
-      el.classList.remove('invalid');
-    }
-  });
-  box.addEventListener('click', async e => {
-    const add = e.target.closest('[data-loc-add-img]');
-    const del = e.target.closest('[data-loc-del-img]');
-    const rm = e.target.closest('[data-loc-remove]');
-    if (add) {
-      const i = Number(add.dataset.locAddImg);
-      const loc = S.ft.locations[i];
-      const room = S.init.limits.ftMax - loc.images.length;
-      if (room <= 0) return;
-      const imgs = await pickImages(room);
-      loc.images.push(...imgs);
-      renderLocations();
-    } else if (del) {
-      const [i, j] = del.dataset.locDelImg.split(':').map(Number);
-      S.ft.locations[i].images.splice(j, 1);
-      renderLocations();
-    } else if (rm) {
-      const i = Number(rm.dataset.locRemove);
-      if (S.ft.locations.length <= 1) return alertWarn('ต้องมีสถานที่อย่างน้อย 1 แห่ง', 'ลบไม่ได้');
-      const loc = S.ft.locations[i];
-      if (loc.name || loc.images.length) {
-        const c = await Swal.fire({ icon: 'warning', title: 'ลบสถานที่นี้?', text: loc.name || `สถานที่ลำดับที่ ${i + 1}`, showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626', reverseButtons: true });
-        if (!c.isConfirmed) return;
-      }
-      S.ft.locations.splice(i, 1);
-      renderLocations();
-    }
-  });
-
-  $('#ft-save').addEventListener('click', saveFieldTrip);
-  resetFieldTrip();
-}
-
-function resetFieldTrip(keepTeacher) {
-  S.ft.locations = [{ name: '', images: [] }];
-  $('#ft-count').value = '';
-  if (!keepTeacher) {
-    $('#ft-grade').value = '';
-    fillSelect($('#ft-room'), [], '-- เลือกระดับชั้นก่อน --');
-    $('#ft-room').disabled = true;
-  }
-  renderLocations();
-}
-
-function renderLocations() {
-  const { ftMin, ftMax } = S.init.limits;
-  const many = S.ft.locations.length > 1;
-  $('#ft-locations').innerHTML = S.ft.locations.map((loc, i) => {
-    let imgs = loc.images.map((src, j) => imgTile(src, '', true, `data-loc-del-img="${i}:${j}"`)).join('');
-    if (loc.images.length < ftMax) imgs += `<div class="img-add" data-loc-add-img="${i}"><span class="text-2xl leading-none">＋</span>เพิ่มรูป</div>`;
-    const ok = loc.images.length >= ftMin && loc.images.length <= ftMax;
-    return `
-    <div class="loc-card fade-in" id="loc-${i}">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <span class="flex items-center gap-2 font-head font-semibold text-brand-900"><span class="loc-pin">${i + 1}</span>สถานที่ที่ ${i + 1}</span>
-        ${many ? `<button type="button" class="btn-sm gray" data-loc-remove="${i}">🗑 ลบสถานที่</button>` : ''}
-      </div>
-      <input type="text" class="input" maxlength="200" placeholder="ชื่อสถานที่ เช่น พิพิธภัณฑ์..." data-loc-name="${i}" value="${esc(loc.name)}">
-      <div class="flex justify-between items-center mt-3 mb-2">
-        <span class="text-sm font-semibold text-slate-600">รูปภาพประกอบ (${ftMin}–${ftMax} รูป)</span>
-        <span class="badge ${ok ? 'green' : 'amber'}">${loc.images.length}/${ftMax} รูป</span>
-      </div>
-      <div class="img-grid ft-img-grid">${imgs}</div>
-    </div>`;
-  }).join('');
-}
-
-function validateFieldTrip() {
-  const errs = [];
-  const req = [['#ft-date', 'วันที่รายงาน'], ['#ft-dept', 'กลุ่มสาระการเรียนรู้'], ['#ft-teacher', 'ชื่อ-นามสกุลครู'], ['#ft-grade', 'ระดับชั้น'], ['#ft-room', 'ห้อง']];
-  req.forEach(([sel, label]) => {
-    const ok = !!$(sel).value;
-    $(sel).classList.toggle('invalid', !ok);
-    if (!ok) errs.push(label);
-  });
-  const cnt = $('#ft-count').value.trim();
-  const cntOk = /^\d+$/.test(cnt) && Number(cnt) > 0;
-  $('#ft-count').classList.toggle('invalid', !cntOk);
-  if (!cntOk) errs.push('จำนวนนักเรียน (มากกว่า 0)');
-
-  const { ftMin, ftMax } = S.init.limits;
-  if (!S.ft.locations.length) errs.push('สถานที่อย่างน้อย 1 แห่ง');
-  S.ft.locations.forEach((loc, i) => {
-    if (!loc.name.trim()) {
-      errs.push(`ชื่อสถานที่ที่ ${i + 1}`);
-      const el = $(`[data-loc-name="${i}"]`); if (el) el.classList.add('invalid');
-    }
-    if (loc.images.length < ftMin || loc.images.length > ftMax) errs.push(`รูปภาพของสถานที่ที่ ${i + 1} (${ftMin}–${ftMax} รูป)`);
-  });
-  return errs;
-}
-
-async function saveFieldTrip() {
-  const errs = validateFieldTrip();
-  if (errs.length) {
-    return alertWarn(`<div class="text-left">กรุณากรอก/แก้ไข:<ul class="list-disc pl-6 mt-2">${errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`);
-  }
-  const payload = {
-    date: $('#ft-date').value,
-    dept: $('#ft-dept').value,
-    fullName: $('#ft-teacher').value,
-    grade: $('#ft-grade').value,
-    room: $('#ft-room').value,
-    studentCount: Number($('#ft-count').value),
-    locations: S.ft.locations.map(l => ({ name: l.name.trim(), images: l.images }))
-  };
-  const ok = await Swal.fire({
-    icon: 'question', title: 'ยืนยันบันทึกข้อมูลทัศนศึกษา?',
-    html: `${esc(payload.fullName)}<br>${esc(payload.grade)}/${esc(payload.room)} · ${payload.studentCount} คน · ${payload.locations.length} สถานที่`,
-    showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#059669', reverseButtons: true
-  });
-  if (!ok.isConfirmed) return;
-  try {
-    const res = await apiAuthed(payload.fullName, 'กำลังอัปโหลดรูป บันทึกข้อมูล และสร้าง PDF...', 'saveFieldTrip',
-      t => [Object.assign({}, payload, { token: t })]);
-    S.reportsLoaded = false;
-    resetFieldTrip(true);
-    showPdfSuccess('บันทึกรายงานทัศนศึกษาเรียบร้อย', res.pdf);
-  } catch (e) {
-    alertError(e, 'บันทึกไม่สำเร็จ');
-  }
-}
-
-// =========================================================
 // PAGE 2 : CHECK REPORTS
 // =========================================================
 function initCheckPage() {
@@ -901,7 +725,7 @@ function initCheckPage() {
     fillSelect($('#f-teacher'), dept ? teachersOf(dept) : S.init.teachers.map(t => t.name), 'ทั้งหมด');
     renderReports();
   });
-  ['#f-date', '#f-type', '#f-teacher', '#f-status'].forEach(s => $(s).addEventListener('change', renderReports));
+  ['#f-date', '#f-teacher', '#f-status'].forEach(s => $(s).addEventListener('change', renderReports));
   $('#chk-refresh').addEventListener('click', () => loadReports(true));
 
   $('#chk-body').addEventListener('click', e => {
@@ -925,12 +749,11 @@ async function loadReports(force) {
 
 function renderReports() {
   const f = {
-    date: $('#f-date').value, type: $('#f-type').value, dept: $('#f-dept').value,
+    date: $('#f-date').value, dept: $('#f-dept').value,
     teacher: $('#f-teacher').value, status: $('#f-status').value
   };
   const rows = S.reports.map((it, i) => ({ it, i })).filter(({ it }) =>
     (!f.date || it.date === f.date) &&
-    (!f.type || it.type === f.type) &&
     (!f.dept || it.department === f.dept) &&
     (!f.teacher || it.fullName === f.teacher) &&
     (!f.status || it.status === f.status));
@@ -948,8 +771,6 @@ function renderReports() {
 
   $('#chk-empty').classList.toggle('hidden', rows.length > 0);
   $('#chk-body').innerHTML = rows.map(({ it, i }) => {
-    const isOnline = it.type === 'ONLINE';
-    const typeBadge = isOnline ? '<span class="badge blue">💻 สอนออนไลน์</span>' : '<span class="badge purple">🚌 ทัศนศึกษา</span>';
     let status, action;
     if (it.status === 'COMPLETED') {
       status = '<span class="badge green">✔ บันทึกสมบูรณ์แล้ว</span>';
@@ -958,7 +779,7 @@ function renderReports() {
              <a class="btn-sm blue" href="${esc(it.pdf.download)}" target="_blank" rel="noopener">⬇ ดาวน์โหลด PDF</a>
              <a class="btn-sm gray" href="${esc(it.pdf.view)}" target="_blank" rel="noopener" title="เปิดดู">👁</a>
            </div>`
-        : (isOnline ? `<button class="btn-sm amber" data-continue="${i}">สร้าง PDF</button>` : '<span class="text-xs text-slate-400">ไม่มีไฟล์</span>');
+        : `<button class="btn-sm amber" data-continue="${i}">สร้าง PDF</button>`;
     } else {
       const pct = it.total ? Math.round(it.savedCount * 100 / it.total) : 0;
       status = `<div class="flex flex-col items-center gap-1">
@@ -969,7 +790,6 @@ function renderReports() {
     }
     return `<tr>
       <td class="td whitespace-nowrap">${esc(it.dateLabel)}</td>
-      <td class="td">${typeBadge}</td>
       <td class="td">${esc(it.department)}</td>
       <td class="td whitespace-nowrap font-medium">${esc(it.fullName)}</td>
       <td class="td text-slate-500">${esc(it.detail)}</td>
@@ -982,7 +802,6 @@ function renderReports() {
 /** ปุ่ม "กรอกต่อ" → พากลับไปฟอร์ม (A) ของวันที่+ครูคนนั้น */
 async function continueOnline(it) {
   switchPage('record');
-  chooseType('online');
   const dept = it.department || (S.init.teachers.find(t => t.name === it.fullName) || {}).dept || '';
   $('#on-date').value = it.date;
   $('#on-dept').value = dept;
@@ -1019,7 +838,7 @@ async function loadTracking(force) {
 function trackStats(cells) {
   const st = { due: 0, done: 0, draft: 0, missing: 0 };
   cells.forEach(c => {
-    if (c.s === 'DONE' || c.s === 'FIELDTRIP') { st.due++; st.done++; }
+    if (c.s === 'DONE') { st.due++; st.done++; }
     else if (c.s === 'DRAFT') { st.due++; st.draft++; }
     else if (c.s === 'MISSING') { st.due++; st.missing++; }
   });
@@ -1036,7 +855,6 @@ function trackCell(c, d) {
   const tip = d.label + (d.isHoliday ? ` · หยุด: ${d.holidayName}` : '');
   switch (c.s) {
     case 'DONE': return `<i class="trk done" title="${esc(tip)} · ส่งสมบูรณ์ ${c.total} คาบ">✓</i>`;
-    case 'FIELDTRIP': return `<i class="trk fieldtrip" title="${esc(tip)} · รายงานทัศนศึกษา">🚌</i>`;
     case 'DRAFT': return `<i class="trk draft" title="${esc(tip)} · ร่าง กรอกแล้ว ${c.saved}/${c.total} คาบ">${c.saved}/${c.total}</i>`;
     case 'MISSING': return `<i class="trk missing" title="${esc(tip)} · ยังไม่ส่ง (${c.total} คาบ)">✕</i>`;
     case 'UPCOMING': return `<i class="trk upcoming" title="${esc(tip)} · ยังไม่ถึงวัน ${c.total} คาบ">${c.total}</i>`;
@@ -1131,7 +949,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   $$('img[data-logo]').forEach(img => { if (logoSrc) img.src = logoSrc; else img.remove(); });
 
   $$('.nav-btn').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.nav)));
-  $$('.type-card').forEach(c => c.addEventListener('click', () => chooseType(c.dataset.type)));
 
   window.addEventListener('beforeunload', e => {
     if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; }
@@ -1150,7 +967,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     S.init = await withLoading('กำลังเตรียมระบบ...', () => api('getInitData'));
     initOnlineForm();
-    initFieldTripForm();
     initCheckPage();
     initTrackPage();
     renderAuthPill();
