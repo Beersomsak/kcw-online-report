@@ -21,7 +21,7 @@ function createOnlinePdf_(data) {
       period: p.period, subjectCode: p.subjectCode, subjectName: p.subjectName,
       classRoom: p.classRoom, mode: normalizeModes_(p.mode).join(', '), counts: c,
       modeList: normalizeModes_(p.mode).map(function (m) {
-        return { name: m, cls: { 'On Line': 'm-online', 'On Hand': 'm-hand', 'On Demand': 'm-demand' }[m] || 'm-online' };
+        return { name: m, color: { 'On Line': '#1d4ed8', 'On Hand': '#15803d', 'On Demand': '#7e22ce' }[m] || '#1d4ed8' };
       }),
       images: p.images.map(imageDataUri_).filter(String)
     };
