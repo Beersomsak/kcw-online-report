@@ -205,6 +205,7 @@ function getInitData() {
     periodLabel: REPORT_PERIOD_LABEL,
     dates: buildDateList_(),
     today: todayStr_(),
+    locks: getLocksPublic_(),
     departments: departments,
     teachers: teachers,
     teachingModes: TEACHING_MODES,
@@ -218,9 +219,7 @@ function getInitData() {
 /** API: ดึงตารางสอนของครูในวันนั้น + ข้อมูลที่เคยบันทึกไว้ (ต้องยืนยันรหัสก่อน) */
 function getOnlineReportData(dateStr, fullName, token) {
   requireAuth_(fullName, token);
-  validateDate_(dateStr);
-  assertNotHoliday_(dateStr);
-  assertNotFuture_(dateStr);
+  assertCanReport_(dateStr, fullName);
   return buildOnlineReportData_(dateStr, fullName);
 }
 
@@ -250,7 +249,8 @@ function buildOnlineReportData_(dateStr, fullName) {
       absent: e ? clean_(e.Absent_Count) : '',
       sick: e ? clean_(e.Sick_Count) : '',
       leave: e ? clean_(e.Leave_Count) : '',
-      mode: e ? clean_(e.Teaching_Mode) : '',
+      mode: e ? normalizeModes_(e.Teaching_Mode).join(', ') : '',
+      modes: e ? normalizeModes_(e.Teaching_Mode) : [],
       images: e ? parseUrlList_(e.Image_URLs) : [],
       updatedAt: e ? clean_(e.Updated_At) : ''
     };
@@ -280,9 +280,7 @@ function buildOnlineReportData_(dateStr, fullName) {
 function saveOnlinePeriod(payload) {
   const p = payload || {};
   requireAuth_(p.fullName, p.token);
-  validateDate_(p.date);
-  assertNotHoliday_(p.date);
-  assertNotFuture_(p.date);
+  assertCanReport_(p.date, p.fullName);
   const fullName = clean_(p.fullName);
   const period = clean_(p.period);
   if (!fullName || !period) throw new Error('ข้อมูลครูหรือคาบไม่ครบ');
@@ -293,7 +291,8 @@ function saveOnlinePeriod(payload) {
     sick: toCount_(p.sick, 'ลาป่วย'),
     leave: toCount_(p.leave, 'ลากิจ')
   };
-  if (TEACHING_MODES.indexOf(p.mode) === -1) throw new Error('กรุณาเลือกรูปแบบการจัดการเรียนการสอน');
+  const modes = normalizeModes_(p.modes || p.mode);
+  if (!modes.length) throw new Error('กรุณาเลือกรูปแบบการจัดการเรียนการสอนอย่างน้อย 1 แบบ');
 
   const dayName = thaiDayName_(p.date);
   const dayTT = getTimetableFor_(fullName, dayName);
@@ -351,7 +350,7 @@ function saveOnlinePeriod(payload) {
         Absent_Count: counts.absent,
         Sick_Count: counts.sick,
         Leave_Count: counts.leave,
-        Teaching_Mode: p.mode,
+        Teaching_Mode: modes.join(', '),
         Image_URLs: JSON.stringify(finalUrls),
         Period_Status: 'SAVED_DRAFT',
         Report_Status: 'DRAFT',
@@ -382,8 +381,7 @@ function saveOnlinePeriod(payload) {
 /** ยืนยันส่งรายงานฉบับสมบูรณ์ + สร้าง PDF */
 function submitOnlineReport(dateStr, fullName, token) {
   requireAuth_(fullName, token);
-  assertNotHoliday_(dateStr);
-  assertNotFuture_(dateStr);
+  assertCanReport_(dateStr, fullName);
   const data = buildOnlineReportData_(dateStr, fullName);
   if (!data.periods.length) throw new Error('ไม่พบคาบสอนในวันนี้');
   const notSaved = data.periods.filter(function (x) { return !x.saved; });
@@ -975,11 +973,10 @@ function getHolidays_() {
   return out;
 }
 
-/** รายงานได้เฉพาะวันนี้หรือย้อนหลัง ห้ามรายงานล่วงหน้า (ยึดเวลาเซิร์ฟเวอร์ Asia/Bangkok) */
-function assertNotFuture_(dateStr) {
-  if (String(dateStr) > todayStr_()) {
-    throw new Error('ยังรายงาน' + thaiDateLabel_(dateStr) + ' ล่วงหน้าไม่ได้ ·รายงานได้เฉพาะวันนี้หรือย้อนหลังเท่านั้น');
-  }
+/** รูปแบบการสอน (เลือกได้หลายแบบ) → array ตามลำดับ TEACHING_MODES · รับทั้ง array และข้อความคั่นด้วย , */
+function normalizeModes_(v) {
+  const arr = (Array.isArray(v) ? v : String(v == null ? '' : v).split(',')).map(function (x) { return clean_(x); });
+  return TEACHING_MODES.filter(function (m) { return arr.indexOf(m) > -1; });
 }
 
 function assertNotHoliday_(dateStr) {

@@ -163,8 +163,7 @@ function buildDailySummary_(dateStr) {
     add('absent', Number(r.Absent_Count) || 0);
     add('sick', Number(r.Sick_Count) || 0);
     add('leave', Number(r.Leave_Count) || 0);
-    const m = clean_(r.Teaching_Mode);
-    if (m) modes[m] = (modes[m] || 0) + 1;
+    normalizeModes_(r.Teaching_Mode).forEach(function (m) { modes[m] = (modes[m] || 0) + 1; }); // 1 คาบนับได้หลายรูปแบบ
   });
 
   const deptList = Object.keys(depts).sort(naturalCompare_).map(function (k) { return depts[k]; });

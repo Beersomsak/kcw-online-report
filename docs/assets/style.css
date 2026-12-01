@@ -95,6 +95,7 @@
   .btn-sm.blue { background: var(--navy-600); color: #fff; } .btn-sm.blue:hover { background: var(--navy-700); }
   .btn-sm.gray { background: #eef0f6; color: #3c4563; } .btn-sm.gray:hover { background: #e0e4ef; }
   .btn-sm.amber { background: var(--gold-500); color: var(--navy-900); } .btn-sm.amber:hover { background: #e3a10f; }
+  .btn-sm.red { background: #fee2e2; color: #b91c1c; } .btn-sm.red:hover { background: #fecaca; }
 
   /* ===== Badges ===== */
   .badge { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 700; padding: .26rem .68rem; border-radius: 999px; white-space: nowrap; }
@@ -141,6 +142,12 @@
   .mode-option span:hover { border-color: #b4c1ee; }
   .mode-option input:checked + span { border-color: var(--navy-600); background: var(--navy-50); color: var(--navy-700); box-shadow: 0 0 0 3px rgba(45, 75, 192, .12); }
   .mode-option input:disabled + span { cursor: not-allowed; opacity: .75; }
+  .mode-option input[type=checkbox]:checked + span::after { content: '✓'; position: absolute; top: 4px; right: 8px; font-weight: 800; color: var(--navy-600); }
+  .invalid-group .mode-option span { border-color: #ef4444; }
+  .lock-row { display: flex; gap: .65rem; align-items: flex-start; padding: .7rem .85rem; border: 1px solid #dfe5f5; border-radius: .8rem; background: #f8faff; cursor: pointer; }
+  .lock-row input { width: 1.1rem; height: 1.1rem; margin-top: .15rem; accent-color: var(--navy-600); flex-shrink: 0; }
+  .lock-row b { display: block; color: var(--navy-700); }
+  .lock-row small { display: block; color: #64748b; font-size: .75rem; line-height: 1.35; }
 
   /* ===== Images ===== */
   .img-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }

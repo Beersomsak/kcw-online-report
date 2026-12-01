@@ -43,7 +43,7 @@
   .grid tr.z td { background: #f7f8fd; }
   .grid td.p { color: #0f766e; font-weight: 700; } .grid td.a { color: #dc2626; } .grid td.s { color: #c2410c; } .grid td.l2 { color: #6d28d9; }
   .grid tr.sum td { background: #fdf1cf; font-weight: 700; color: #14215c; border-top: 2px solid #f2b01e; }
-  .mode { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 9pt; font-weight: 700; }
+  .mode { display: inline-block; margin: 1px 0; padding: 1px 8px; border-radius: 10px; font-size: 9pt; font-weight: 700; }
   .m-online { background: #dbeafe; color: #1d4ed8; } .m-hand { background: #dcfce7; color: #15803d; } .m-demand { background: #f3e8ff; color: #7e22ce; }
 
   /* ===== Period photo blocks ===== */
@@ -118,7 +118,7 @@
       <td class="s"><?= p.counts.sick ?></td>
       <td class="l2"><?= p.counts.leave ?></td>
       <td><b><?= p.counts.all ?></b></td>
-      <td><span class="mode <?= p.modeClass ?>"><?= p.mode ?></span></td>
+      <td><? p.modeList.forEach(function (m) { ?><span class="mode <?= m.cls ?>"><?= m.name ?></span> <? }); ?></td>
     </tr>
     <? }); ?>
     <tr class="sum">

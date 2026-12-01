@@ -84,9 +84,10 @@
   <div class="avoid">
   <h3>2. รูปแบบการจัดการเรียนการสอน</h3>
   <table class="grid">
-    <tr><? Object.keys(d.s.modes).forEach(function (m) { ?><th><?= m ?></th><? }); ?><th>รวม</th></tr>
-    <tr><? var mt = 0; Object.keys(d.s.modes).forEach(function (m) { mt += d.s.modes[m]; ?><td><?= d.s.modes[m] ?> คาบ (<?= d.pct(d.s.modes[m], d.s.totals.periods) ?>%)</td><? }); ?><td><?= mt ?> คาบ</td></tr>
+    <tr><? Object.keys(d.s.modes).forEach(function (m) { ?><th><?= m ?></th><? }); ?><th>คาบทั้งหมด</th></tr>
+    <tr><? Object.keys(d.s.modes).forEach(function (m) { ?><td><?= d.s.modes[m] ?> คาบ (<?= d.pct(d.s.modes[m], d.s.totals.periods) ?>%)</td><? }); ?><td><?= d.s.totals.periods ?> คาบ</td></tr>
   </table>
+  <div class="note">1 คาบเลือกได้มากกว่า 1 รูปแบบ · % คิดจากจำนวนคาบทั้งหมด</div>
   </div>
 
   <h3>3. รายชื่อครูที่ยังไม่ส่ง / ส่งไม่ครบ</h3>

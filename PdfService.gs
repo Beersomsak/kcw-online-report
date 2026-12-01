@@ -19,8 +19,10 @@ function createOnlinePdf_(data) {
     Object.keys(totals).forEach(function (k) { totals[k] += c[k]; });
     return {
       period: p.period, subjectCode: p.subjectCode, subjectName: p.subjectName,
-      classRoom: p.classRoom, mode: p.mode, counts: c,
-      modeClass: { 'On Line': 'm-online', 'On Hand': 'm-hand', 'On Demand': 'm-demand' }[p.mode] || 'm-online',
+      classRoom: p.classRoom, mode: normalizeModes_(p.mode).join(', '), counts: c,
+      modeList: normalizeModes_(p.mode).map(function (m) {
+        return { name: m, cls: { 'On Line': 'm-online', 'On Hand': 'm-hand', 'On Demand': 'm-demand' }[m] || 'm-online' };
+      }),
       images: p.images.map(imageDataUri_).filter(String)
     };
   });

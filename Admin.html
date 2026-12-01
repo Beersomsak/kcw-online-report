@@ -6,7 +6,7 @@
         <span class="step-no admin-badge">🛡️</span>
         <div>
           <h2 class="section-title">ผู้ดูแลระบบ</h2>
-          <p class="section-sub">สรุปรายวัน · จัดการรายงาน · รหัสครู · วันหยุด · แจ้งเตือน</p>
+          <p class="section-sub">สรุปรายวัน · จัดการรายงาน · รหัสครู · วันหยุด · ล็อกระบบ · แจ้งเตือน</p>
         </div>
       </div>
       <div class="flex gap-2">
@@ -19,6 +19,7 @@
       <button data-adm-tab="reports" class="subtab">🗂️ จัดการรายงาน</button>
       <button data-adm-tab="teachers" class="subtab">🔐 ครูและรหัส</button>
       <button data-adm-tab="holidays" class="subtab">📅 วันหยุด</button>
+      <button data-adm-tab="locks" class="subtab">🔒 ล็อก / ปลดล็อก</button>
       <button data-adm-tab="notify" class="subtab">📋 ข้อความแจ้งเตือน</button>
       <button data-adm-tab="logs" class="subtab">🧾 บันทึกการใช้งาน</button>
     </div>
@@ -90,6 +91,52 @@
       </div></div>
     </div>
 
+    <!-- ===== ล็อก / ปลดล็อก ===== -->
+    <div data-adm-pane="locks" class="hidden space-y-4">
+      <div class="card p-4 sm:p-6">
+        <div class="subhead"><span class="dot">1</span>ล็อกการบันทึกรายงาน (ใช้กับครูทุกคน)</div>
+        <div class="grid md:grid-cols-2 gap-3">
+          <label class="lock-row"><input id="adm-l-open" type="checkbox"><span><b>เปิดรับรายงาน</b><small>ปิด = ครูทุกคนเปิดฟอร์ม/บันทึก/ยืนยันส่งไม่ได้ (เช่น หลังครบกำหนด)</small></span></label>
+          <label class="field"><span class="field-label">ข้อความเมื่อปิดรับรายงาน</span><input id="adm-l-msg" class="input" maxlength="300" placeholder="เช่น ครบกำหนดส่งแล้ว"></label>
+          <label class="lock-row"><input id="adm-l-future" type="checkbox"><span><b>ห้ามรายงานล่วงหน้า</b><small>เลือกได้เฉพาะวันนี้หรือย้อนหลัง</small></span></label>
+          <label class="field"><span class="field-label">รายงานย้อนหลังได้ไม่เกิน</span><select id="adm-l-back" class="input"></select></label>
+          <label class="lock-row"><input id="adm-l-holiday" type="checkbox"><span><b>ห้ามรายงานวันหยุด</b><small>ตามรายการในแท็บวันหยุด</small></span></label>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-4"><button id="adm-l-save" class="btn-success">💾 บันทึกการล็อก</button></div>
+      </div>
+
+      <div class="card p-4 sm:p-6">
+        <div class="subhead"><span class="dot">2</span>ปลดล็อกวันที่ให้ครูรายบุคคล</div>
+        <p class="text-xs text-slate-500 mb-3">ครูในรายการนี้ข้ามล็อกข้อ 1 ได้ทุกข้อ (ปิดรับ / ล่วงหน้า / ย้อนหลังเกินกำหนด / วันหยุด) เฉพาะวันที่กำหนด · ช่วงวันที่ 9–21 ธ.ค. ยังบังคับ</p>
+        <div class="grid md:grid-cols-[1.3fr_1fr_1fr_auto] gap-3 items-end">
+          <label class="field"><span class="field-label">ครู</span><select id="adm-x-name" class="input"></select></label>
+          <label class="field"><span class="field-label">วันที่</span><select id="adm-x-date" class="input"></select></label>
+          <label class="field"><span class="field-label">เหตุผล</span><input id="adm-x-note" class="input" maxlength="200" placeholder="เช่น ป่วย ขอส่งย้อนหลัง"></label>
+          <button id="adm-x-add" class="btn-primary">🔓 ปลดล็อก</button>
+        </div>
+        <div id="adm-x-list" class="mt-4"></div>
+      </div>
+
+      <div class="card p-4 sm:p-6">
+        <div class="subhead"><span class="dot">3</span>ปลดล็อกครูที่ใส่รหัสผิดเกินกำหนด</div>
+        <p class="text-xs text-slate-500 mb-3">ใส่รหัสผิด 5 ครั้ง ระบบล็อก 10 นาที · กดปลดล็อกให้ใช้ได้ทันที (รหัสเดิมยังใช้ได้ · ลืมรหัสให้รีเซ็ตที่แท็บครูและรหัส)</p>
+        <div class="grid md:grid-cols-[1fr_auto] gap-3 items-end">
+          <label class="field"><span class="field-label">ครู</span><select id="adm-p-name" class="input"></select></label>
+          <button id="adm-p-clear" class="btn-ghost justify-center py-2.5">🔓 ปลดล็อกการใส่รหัส</button>
+        </div>
+      </div>
+
+      <div class="card p-4 sm:p-6">
+        <div class="subhead"><span class="dot">ℹ</span>ล็อกอื่นในระบบ</div>
+        <ul class="text-sm text-slate-600 list-disc pl-5 space-y-1">
+          <li><b>รายงานที่ยืนยันส่งแล้ว</b> แก้ไขไม่ได้ → ปลดล็อกรายฉบับที่แท็บ <b>จัดการรายงาน</b></li>
+          <li><b>ลืมรหัสครู</b> → รีเซ็ตที่แท็บ <b>ครูและรหัส</b></li>
+          <li><b>ช่วงวันที่ 9–21 ธ.ค. 2569</b> และ <b>รูป 2–3 รูปต่อคาบ</b> คงที่ (แก้ใน <code>Code.gs</code>)</li>
+          <li><b>รหัสผู้ดูแลผิด 5 ครั้ง</b> ล็อก 10 นาที (ป้องกันเดารหัส · ปลดจากหน้าเว็บไม่ได้)</li>
+        </ul>
+      </div>
+    </div>
+
     <!-- ===== วันหยุด ===== -->
     <div data-adm-pane="holidays" class="hidden">
       <div class="card p-4 sm:p-6">
@@ -151,7 +198,8 @@ try { Object.assign(ADM, JSON.parse(sessionStorage.getItem(ADM_KEY) || '{}')); }
 const ACTION_LABEL = {
   ADMIN_LOGIN: 'เข้าสู่ระบบผู้ดูแล', SET_ADMIN_PASSWORD: 'ตั้งรหัสผู้ดูแล', UNLOCK_ONLINE: 'ปลดล็อกรายงาน',
   RESET_PIN: 'รีเซ็ตรหัสครู', SAVE_HOLIDAYS: 'บันทึกวันหยุด', DAILY_PDF: 'สร้าง PDF สรุปรายวัน', SAVE_NOTIFY: 'ตั้งค่าแจ้งเตือน',
-  TEST_NOTIFY: 'ทดสอบแจ้งเตือน', SEND_REMINDER: 'ส่งแจ้งเตือน', AUTO_REMINDER: 'แจ้งเตือนอัตโนมัติ', AUTO_REMINDER_ERROR: 'แจ้งเตือนอัตโนมัติล้มเหลว'
+  TEST_NOTIFY: 'ทดสอบแจ้งเตือน', SAVE_LOCKS: 'ตั้งค่าล็อกระบบ', ADD_LOCK_EXCEPTION: 'ปลดล็อกวันที่ให้ครู',
+  REMOVE_LOCK_EXCEPTION: 'ยกเลิกปลดล็อกวันที่', CLEAR_PIN_LOCK: 'ปลดล็อกการใส่รหัส', SEND_REMINDER: 'ส่งแจ้งเตือน', AUTO_REMINDER: 'แจ้งเตือนอัตโนมัติ', AUTO_REMINDER_ERROR: 'แจ้งเตือนอัตโนมัติล้มเหลว'
 };
 
 function admValid() { return !!ADM.token && ADM.exp > Date.now() + 60000; }
@@ -228,6 +276,7 @@ function admFillSelects() {
   fillSelect($('#adm-n-date'), opts, null, def);
   fillSelect($('#adm-r-date'), ADM.data.dates.map(d => ({ value: d.value, label: d.label })), 'ทั้งหมด');
   fillSelect($('#adm-t-dept'), [...new Set(ADM.data.teachers.map(t => t.dept))], 'ทั้งหมด');
+  admFillLockSelects();
 }
 
 function admRenderAll() {
@@ -242,6 +291,7 @@ function admSwitchTab(tab) {
   $$('[data-adm-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.admPane !== tab));
   if (tab === 'daily' && !$('#adm-daily-out').innerHTML) admViewDaily();
   if (tab === 'notify' && !$('#adm-n-text').value) admPreviewReminder();
+  if (tab === 'locks') admLoadLocks();
 }
 
 // ---------- สรุปรายวัน ----------
@@ -269,7 +319,7 @@ function admRenderDaily(s) {
   const stu = t.present + t.absent + t.sick + t.leave;
   const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
   const stat = (icon, bg, color, n, label) => `<div class="stat"><span class="stat-icon" style="background:${bg}">${icon}</span><div><div class="stat-num" style="color:${color}">${n}</div><div class="stat-lbl">${label}</div></div></div>`;
-  const modeTotal = Object.values(s.modes).reduce((a, b) => a + b, 0);
+  const modeTotal = s.totals.periods; // 1 คาบเลือกได้หลายรูปแบบ → % ต่อจำนวนคาบ
   const list = (arr, fmt) => arr.length ? `<ol class="list-decimal pl-5 space-y-0.5">${arr.map(fmt).join('')}</ol>` : '<p class="text-slate-400">–</p>';
   $('#adm-daily-out').innerHTML = `
     ${s.isFuture ? '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm mb-4">⚠ วันที่เลือกยังไม่ถึง ตัวเลข "ยังไม่ส่ง" คือครูที่มีคาบสอนในวันนั้น</div>' : ''}
@@ -386,6 +436,78 @@ async function admSaveHolidays() {
   } catch (e) { alertError(e); }
 }
 
+// ---------- ล็อก / ปลดล็อก ----------
+async function admLoadLocks() {
+  try {
+    ADM.locks = await withLoading('กำลังโหลดการตั้งค่าล็อก...', () => adminApi('adminGetLocks'));
+    admRenderLocks();
+  } catch (e) { alertError(e); }
+}
+
+function admRenderLocks() {
+  const r = ADM.locks; if (!r) return;
+  const L = r.locks;
+  $('#adm-l-open').checked = L.systemOpen; $('#adm-l-msg').value = L.closedMessage || '';
+  $('#adm-l-future').checked = L.blockFuture; $('#adm-l-holiday').checked = L.blockHolidays;
+  fillSelect($('#adm-l-back'), [{ value: '0', label: 'ไม่จำกัด' }].concat([1, 2, 3, 5, 7, 10, 14].map(n => ({ value: String(n), label: `${n} วัน` }))), null, String(L.maxBackDays || 0));
+  const label = d => d === '*' ? 'ทุกวัน (9–21 ธ.ค.)' : (ADM.data.dates.find(x => x.value === d) || { label: d }).label;
+  $('#adm-x-list').innerHTML = r.exceptions.length ? `<div class="overflow-x-auto"><table class="w-full text-sm">
+    <thead class="bg-slate-100"><tr><th class="th">ครู</th><th class="th">วันที่</th><th class="th">เหตุผล</th><th class="th">เมื่อ</th><th class="th"></th></tr></thead><tbody>
+    ${r.exceptions.map((x, i) => `<tr><td class="td font-medium">${esc(x.name)}</td><td class="td">${esc(label(x.date))}</td><td class="td text-slate-600">${esc(x.note || '-')}</td>
+      <td class="td text-slate-400 whitespace-nowrap">${esc(x.at || '')}</td><td class="td text-right"><button class="btn-sm red" data-x-del="${i}">ลบ</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="text-sm text-slate-400">ยังไม่มีรายการปลดล็อก</p>';
+}
+
+function admFillLockSelects() {
+  const names = ADM.data.teachers.map(t => ({ value: t.name, label: `${t.name} (${t.dept})` }));
+  fillSelect($('#adm-x-name'), names, '-- เลือกครู --');
+  fillSelect($('#adm-p-name'), names, '-- เลือกครู --');
+  fillSelect($('#adm-x-date'), [{ value: '*', label: 'ทุกวัน (9–21 ธ.ค.)' }].concat(ADM.data.dates.filter(d => !d.isWeekend).map(d => ({ value: d.value, label: d.label }))), null, admDefaultDate());
+}
+
+async function admSaveLocks() {
+  const L = { systemOpen: $('#adm-l-open').checked, closedMessage: $('#adm-l-msg').value.trim(),
+    blockFuture: $('#adm-l-future').checked, maxBackDays: Number($('#adm-l-back').value), blockHolidays: $('#adm-l-holiday').checked };
+  if (!L.systemOpen) {
+    const c = await Swal.fire({ icon: 'warning', title: 'ปิดรับรายงาน?', text: 'ครูทุกคน (ยกเว้นที่ปลดล็อกรายบุคคล) จะบันทึกและส่งรายงานไม่ได้',
+      showCancelButton: true, confirmButtonText: 'ปิดรับรายงาน', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626', reverseButtons: true });
+    if (!c.isConfirmed) return;
+  }
+  try {
+    ADM.locks = await withLoading('กำลังบันทึก...', () => adminApi('adminSaveLocks', L));
+    admRenderLocks();
+    toast.fire({ icon: 'success', title: 'บันทึกการล็อกแล้ว · ครูโหลดหน้าเว็บใหม่เพื่อเห็นค่าล่าสุด' });
+  } catch (e) { alertError(e); }
+}
+
+async function admAddException() {
+  const name = $('#adm-x-name').value, date = $('#adm-x-date').value;
+  if (!name) return toast.fire({ icon: 'warning', title: 'เลือกครูก่อน' });
+  try {
+    ADM.locks = await withLoading('กำลังปลดล็อก...', () => adminApi('adminAddLockException', name, date, $('#adm-x-note').value.trim()));
+    $('#adm-x-note').value = '';
+    admRenderLocks();
+    toast.fire({ icon: 'success', title: `ปลดล็อกให้ ${name} แล้ว` });
+  } catch (e) { alertError(e); }
+}
+
+async function admRemoveException(i) {
+  const x = ADM.locks.exceptions[i]; if (!x) return;
+  try {
+    ADM.locks = await withLoading('กำลังลบ...', () => adminApi('adminRemoveLockException', x.name, x.date));
+    admRenderLocks();
+  } catch (e) { alertError(e); }
+}
+
+async function admClearPinLock() {
+  const name = $('#adm-p-name').value;
+  if (!name) return toast.fire({ icon: 'warning', title: 'เลือกครูก่อน' });
+  try {
+    await withLoading('กำลังปลดล็อก...', () => adminApi('adminClearPinLock', name));
+    toast.fire({ icon: 'success', title: `${name} ใส่รหัสได้แล้ว` });
+  } catch (e) { alertError(e); }
+}
+
 // ---------- ข้อความแจ้งเตือน (คัดลอกไปวางใน LINE) ----------
 function admWebUrl() {
   if (typeof HAS_GAS !== 'undefined' && HAS_GAS) return '';
@@ -458,6 +580,10 @@ function admBind() {
     if (el.dataset.hName != null) ADM.holidays[+el.dataset.hName].name = el.value;
   });
   $('#adm-h-list').addEventListener('click', e => { const b = e.target.closest('[data-h-del]'); if (b) { ADM.holidays.splice(+b.dataset.hDel, 1); admRenderHolidays(); } });
+  $('#adm-l-save').addEventListener('click', admSaveLocks);
+  $('#adm-x-add').addEventListener('click', admAddException);
+  $('#adm-x-list').addEventListener('click', e => { const b = e.target.closest('[data-x-del]'); if (b) admRemoveException(+b.dataset.xDel); });
+  $('#adm-p-clear').addEventListener('click', admClearPinLock);
   $('#adm-n-preview').addEventListener('click', admPreviewReminder);
   $('#adm-n-date').addEventListener('change', admPreviewReminder);
   $('#adm-n-draft').addEventListener('change', admPreviewReminder);
