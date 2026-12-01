@@ -2,7 +2,7 @@
  * Frontend Logic : ระบบรายงานการจัดการเรียนการสอนออนไลน์
  * ========================================================= */
 const MAX_IMG_WIDTH = 1024;
-const JPEG_QUALITY = 0.75;
+const JPEG_QUALITY = 0.72; // v1.5: ไฟล์เล็กลง ~10% อัปโหลดเร็วขึ้นบน 4G (คุณภาพยังคมชัด)
 
 const S = {
   init: null,
@@ -360,8 +360,8 @@ function switchPage(page) {
 function chooseType(type) {
   S.type = type;
   $$('.type-card').forEach(c => c.classList.toggle('active', c.dataset.type === type));
-  $('#form-online').classList.toggle('hidden', type !== 'online');
-  $('#form-fieldtrip').classList.toggle('hidden', type !== 'fieldtrip');
+  if ($('#form-online')) $('#form-online').classList.toggle('hidden', type !== 'online');
+  if ($('#form-fieldtrip')) $('#form-fieldtrip').classList.toggle('hidden', type !== 'fieldtrip');
 }
 
 // =========================================================
@@ -725,6 +725,7 @@ function showPdfSuccess(title, pdf) {
 // (B) FIELD TRIP
 // =========================================================
 function initFieldTripForm() {
+  if (!$('#form-fieldtrip')) return; // เมนูทัศนศึกษาถูกปิดใช้งาน (v1.5)
   fillSelect($('#ft-date'), dateOptions(), '-- เลือกวันที่ --');
   fillSelect($('#ft-dept'), S.init.departments, '-- เลือกกลุ่มสาระฯ --');
   fillSelect($('#ft-teacher'), [], '-- เลือกกลุ่มสาระฯ ก่อน --');

@@ -41,7 +41,7 @@
           <button id="adm-daily-view" class="btn-ghost justify-center py-2.5">👁 ดูสรุป</button>
           <button id="adm-daily-pdf" class="btn-primary">📄 สร้าง PDF สรุปรายวัน</button>
         </div>
-        <p class="text-xs text-slate-500 mt-2">PDF สำหรับเสนอผู้อำนวยการ: สรุปรายกลุ่มสาระ, รูปแบบการสอน, ทัศนศึกษา, รายชื่อครูที่ยังไม่ส่ง · นับนักเรียนเฉพาะรายงานที่ส่งสมบูรณ์</p>
+        <p class="text-xs text-slate-500 mt-2">PDF สำหรับเสนอผู้อำนวยการ: สรุปรายกลุ่มสาระ, รูปแบบการสอน, รายชื่อครูที่ยังไม่ส่ง · นับนักเรียนเฉพาะรายงานที่ส่งสมบูรณ์</p>
         <div id="adm-daily-pdf-links" class="mt-3"></div>
       </div>
       <div id="adm-daily-out"></div>
@@ -50,12 +50,12 @@
     <!-- ===== จัดการรายงาน ===== -->
     <div data-adm-pane="reports" class="hidden space-y-4">
       <div class="card p-4 sm:p-6">
-        <p class="text-sm text-slate-600 mb-3"><b>ปลดล็อก</b> รายงานสอนออนไลน์ที่ส่งสมบูรณ์แล้ว → กลับเป็นร่าง ให้ครูแก้ไขและกดยืนยันส่งใหม่ (PDF เดิมถูกย้ายไปถังขยะ) · <b>ลบ</b> รายงานทัศนศึกษาที่ผิด ให้ครูบันทึกใหม่</p>
+        <p class="text-sm text-slate-600 mb-3"><b>ปลดล็อก</b> รายงานสอนออนไลน์ที่ส่งสมบูรณ์แล้ว → กลับเป็นร่าง ให้ครูแก้ไขและกดยืนยันส่งใหม่ (PDF เดิมถูกย้ายไปถังขยะ)</p>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <label class="field"><span class="field-label">ค้นหาชื่อครู</span><input id="adm-r-q" type="search" class="input" placeholder="พิมพ์ชื่อ..."></label>
           <label class="field"><span class="field-label">วันที่</span><select id="adm-r-date" class="input"></select></label>
           <label class="field"><span class="field-label">ประเภท</span>
-            <select id="adm-r-type" class="input"><option value="">ทั้งหมด</option><option value="ONLINE">สอนออนไลน์</option><option value="FIELDTRIP">ทัศนศึกษา</option></select></label>
+            <select id="adm-r-type" class="input"><option value="">ทั้งหมด</option><option value="ONLINE">สอนออนไลน์</option></select></label>
           <label class="field"><span class="field-label">สถานะ</span>
             <select id="adm-r-status" class="input"><option value="">ทั้งหมด</option><option value="COMPLETED">สมบูรณ์</option><option value="DRAFT">ร่าง</option></select></label>
         </div>
@@ -344,9 +344,9 @@ function admRenderDaily(s) {
         <div class="text-sm">${list(s.missing, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${esc(m.dept)}</span></li>`)}</div></div>
       <div class="card p-4"><div class="font-head font-semibold text-amber-700 mb-2">กรอกค้าง (${s.drafts.length})</div>
         <div class="text-sm">${list(s.drafts, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${m.saved}/${m.total} คาบ</span></li>`)}</div></div>
-      <div class="card p-4"><div class="font-head font-semibold text-brand-900 mb-2">รูปแบบการสอน / ทัศนศึกษา</div>
+      <div class="card p-4"><div class="font-head font-semibold text-brand-900 mb-2">รูปแบบการสอน</div>
         <div class="text-sm space-y-1">${Object.keys(s.modes).map(m => `<div class="flex justify-between"><span>${esc(m)}</span><b>${s.modes[m]} คาบ (${pct(s.modes[m], modeTotal)}%)</b></div>`).join('')}
-          <div class="flex justify-between border-t border-dashed pt-1 mt-1"><span>🚌 ทัศนศึกษา</span><b>${s.trips.length} รายการ</b></div></div></div>
+          </div></div>
     </div>`;
 }
 

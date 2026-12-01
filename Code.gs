@@ -21,6 +21,10 @@ const AUTO_ROOT_FOLDER_NAME = 'ระบบรายงานการสอน�
 const TEACHING_MODES = ['On Line', 'On Hand', 'On Demand'];
 const ONLINE_MIN_IMAGES = 2;
 const ONLINE_MAX_IMAGES = 3;
+const FIELDTRIP_ENABLED = false;       // v1.5: ปิดเมนูรายงานทัศนศึกษา
+// ผู้ลงนามท้ายรายงาน PDF (นอกจากผู้รายงาน)
+const PDF_SIGNER_NAME = 'นางสุกัญญา สัมปันโณ';
+const PDF_SIGNER_TITLE = 'รองผู้อำนวยการกลุ่มบริหารวิชาการ';
 const FT_MIN_IMAGES = 1;
 const FT_MAX_IMAGES = 2;
 
@@ -89,7 +93,15 @@ function onOpen() {
     .addItem('รีเซ็ตรหัสครู (แถวที่เลือกในชีต Teachers)', 'resetSelectedTeacherPin')
     .addSeparator()
     .addItem('ตั้ง/เปลี่ยนรหัสผู้ดูแลระบบ (หน้าเว็บ Admin)', 'setAdminPasswordFromSheet')
+    .addSeparator()
+    .addItem('ล้างแคชตารางสอน (หลังแก้ชีต Timetable)', 'clearCacheFromSheet')
     .addToUi();
+}
+
+/** เมนู: หลังแก้ชีต Timetable / Teachers ด้วยมือ ให้หน้าเว็บเห็นข้อมูลใหม่ทันที */
+function clearCacheFromSheet() {
+  clearTimetableCache_();
+  try { SpreadsheetApp.getUi().alert('ล้างแคชเรียบร้อย — หน้าเว็บจะใช้ตารางสอนล่าสุด'); } catch (e) { /* run from editor */ }
 }
 
 // ================== SETUP ==================
@@ -313,7 +325,8 @@ function saveOnlinePeriod(payload) {
   if (TEACHING_MODES.indexOf(p.mode) === -1) throw new Error('กรุณาเลือกรูปแบบการจัดการเรียนการสอน');
 
   const dayName = thaiDayName_(p.date);
-  const tt = getTimetableFor_(fullName, dayName).filter(function (t) { return t.period === period; })[0];
+  const dayTT = getTimetableFor_(fullName, dayName);
+  const tt = dayTT.filter(function (t) { return t.period === period; })[0];
   if (!tt) throw new Error('ไม่พบคาบที่ ' + period + ' ในตารางสอนวัน' + dayName);
 
   const keep = Array.isArray(p.keepImages) ? p.keepImages.map(String) : [];
@@ -334,6 +347,7 @@ function saveOnlinePeriod(payload) {
   const reportId = makeOnlineReportId_(p.date, fullName);
   let removed = [];
   let finalUrls = [];
+  let savedPeriods = {};
 
   try {
     withLock_(function () {
@@ -374,6 +388,10 @@ function saveOnlinePeriod(payload) {
         Updated_At: nowStr_()
       };
       writeRecord_(sh, existing ? existing._row : null, record);
+      rows.forEach(function (r) {
+        if (['SAVED_DRAFT', 'COMPLETED'].indexOf(clean_(r.Period_Status)) > -1) savedPeriods[clean_(r.Period)] = true;
+      });
+      savedPeriods[period] = true;
     });
   } catch (err) {
     trashUrls_(uploaded);
@@ -381,11 +399,11 @@ function saveOnlinePeriod(payload) {
   }
 
   trashUrls_(removed);
-  const data = buildOnlineReportData_(p.date, fullName);
+  // นับจากข้อมูลที่อ่านไว้แล้วใน Lock (ไม่ต้องอ่านชีตซ้ำ → เร็วขึ้น)
   return {
     images: finalUrls,
-    savedCount: data.periods.filter(function (x) { return x.saved; }).length,
-    total: data.periods.length,
+    savedCount: dayTT.filter(function (x) { return savedPeriods[x.period]; }).length,
+    total: dayTT.length,
     updatedAt: nowStr_()
   };
 }
@@ -430,6 +448,7 @@ function submitOnlineReport(dateStr, fullName, token) {
  * payload: {date, dept, fullName, grade, room, studentCount, locations:[{name, images:[base64]}]}
  */
 function saveFieldTrip(payload) {
+  if (!FIELDTRIP_ENABLED) throw new Error('เมนูรายงานทัศนศึกษาถูกปิดใช้งานแล้ว');
   const p = payload || {};
   requireAuth_(p.fullName, p.token);
   validateDate_(p.date);
@@ -807,7 +826,20 @@ function getSheet_(name) {
 }
 
 /** อ่านชีตเป็น array ของ object (ค่าเป็น string ตามที่แสดง) + _row = เลขแถวจริง */
+// ---- memo ต่อ 1 คำขอ: ชีตที่ไม่ค่อยเปลี่ยน อ่านครั้งเดียวพอ (เร็วขึ้น — requireAuth_/ตารางสอน/กลุ่มสาระ ใช้ซ้ำ) ----
+var READ_MEMO_ = {};
+function memoable_(name) { return name === SHEET.TEACHERS || name === SHEET.TIMETABLE; }
+function clearReadMemo_(name) { if (name) delete READ_MEMO_[name]; else READ_MEMO_ = {}; }
+
 function readObjects_(name) {
+  if (memoable_(name)) {
+    if (!READ_MEMO_[name]) READ_MEMO_[name] = readObjectsRaw_(name);
+    return READ_MEMO_[name].map(function (o) { return Object.assign({}, o); });
+  }
+  return readObjectsRaw_(name);
+}
+
+function readObjectsRaw_(name) {
   const sh = getSheet_(name);
   const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
   if (lastRow < 2 || lastCol < 1) return [];
@@ -840,6 +872,8 @@ function writeRecord_(sh, rowIndex, record) {
     return Object.prototype.hasOwnProperty.call(record, h) ? record[h] : current[i];
   });
   range.setNumberFormats([formats]).setValues([row]);
+  clearReadMemo_(sh.getName());
+  if (sh.getName() === SHEET.TIMETABLE) clearTimetableCache_();
 }
 
 function withLock_(fn) {
@@ -854,16 +888,58 @@ function withLock_(fn) {
   }
 }
 
+/**
+ * ตารางสอนของครู 1 คน 1 วัน
+ * เก็บแคชรายครู (CacheService 10 นาที) → ไม่ต้องอ่านชีต Timetable ~2,000 แถวทุกครั้งที่บันทึก
+ * แก้ชีต Timetable เองแล้วอยากเห็นผลทันที: เมนู ระบบรายงานออนไลน์ → ล้างแคชตารางสอน
+ */
+const TT_CACHE_SEC = 600;
+const TT_CACHE_VER_KEY = 'TT_CACHE_VER';
+
+function ttCacheKey_(fullName, ver) {
+  return 'tt' + ver + ':' + Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, normName_(fullName), Utilities.Charset.UTF_8));
+}
+
+function getTeacherTimetable_(fullName) {
+  const cache = CacheService.getScriptCache();
+  const ver = PropertiesService.getScriptProperties().getProperty(TT_CACHE_VER_KEY) || '1';
+  const key = ttCacheKey_(fullName, ver);
+  try {
+    const hit = cache.get(key);
+    if (hit) return JSON.parse(hit);
+  } catch (e) { /* ignore */ }
+  const groups = {}, keyOf = {};
+  readObjects_(SHEET.TIMETABLE).forEach(function (t) {
+    const n = normName_(t.Full_Name);
+    const k = keyOf[n] || (keyOf[n] = ttCacheKey_(t.Full_Name, ver));
+    (groups[k] = groups[k] || []).push({
+      day: normDay_(t.Day_Of_Week),
+      period: clean_(t.Period),
+      subjectCode: clean_(t.Subject_Code),
+      subjectName: clean_(t.Subject_Name),
+      classRoom: clean_(t.Class_Room)
+    });
+  });
+  const mine = groups[key] || [];
+  if (!groups[key]) groups[key] = [];
+  try {
+    const put = {};
+    Object.keys(groups).forEach(function (k) { put[k] = JSON.stringify(groups[k]); });
+    cache.putAll(put, TT_CACHE_SEC);
+  } catch (e) { /* แคชเต็ม/ใหญ่เกิน → ใช้แบบอ่านชีตตามปกติ */ }
+  return mine;
+}
+
+function clearTimetableCache_() {
+  PropertiesService.getScriptProperties().setProperty(TT_CACHE_VER_KEY, String(Date.now()));
+}
+
 function getTimetableFor_(fullName, dayName) {
-  return readObjects_(SHEET.TIMETABLE)
-    .filter(function (t) { return sameName_(t.Full_Name, fullName) && normDay_(t.Day_Of_Week) === dayName; })
+  return getTeacherTimetable_(fullName)
+    .filter(function (t) { return t.day === dayName; })
     .map(function (t) {
-      return {
-        period: clean_(t.Period),
-        subjectCode: clean_(t.Subject_Code),
-        subjectName: clean_(t.Subject_Name),
-        classRoom: clean_(t.Class_Room)
-      };
+      return { period: t.period, subjectCode: t.subjectCode, subjectName: t.subjectName, classRoom: t.classRoom };
     })
     .sort(function (a, b) { return naturalCompare_(a.period, b.period); });
 }
@@ -886,12 +962,30 @@ function getRootFolder_() {
   return folder;
 }
 
+/**
+ * โฟลเดอร์ตามเส้นทาง เช่น ['Images','Online','2026-12-09']
+ * จำ ID ไว้ใน CacheService (6 ชม.) → ไม่ต้องไล่ค้นหา 3–4 ชั้นทุกครั้ง (ประหยัด ~1–2 วินาที/ครั้ง)
+ * โฟลเดอร์ Images ถูกแชร์ "ทุกคนที่มีลิงก์" ครั้งเดียว ไฟล์ข้างในได้สิทธิ์ตาม → ไม่ต้องแชร์ทีละรูป
+ */
 function getFolderPath_(parts) {
+  const cache = CacheService.getScriptCache();
+  const key = 'FOLDER:' + parts.join('/');
+  const id = cache.get(key);
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (e) { cache.remove(key); }
+  }
   let folder = getRootFolder_();
-  parts.forEach(function (name) {
+  parts.forEach(function (name, i) {
     const it = folder.getFoldersByName(name);
-    folder = it.hasNext() ? it.next() : folder.createFolder(name);
+    if (it.hasNext()) { folder = it.next(); return; }
+    folder = folder.createFolder(name);
+    if (parts[0] === 'Images') shareAnyone_(folder);
   });
+  if (parts[0] === 'Images' && !cache.get('SHARED:' + parts.join('/'))) {
+    shareAnyone_(folder);  // โฟลเดอร์เดิมที่สร้างก่อน v1.5 → แชร์ครั้งเดียว
+    cache.put('SHARED:' + parts.join('/'), '1', 21600);
+  }
+  cache.put(key, folder.getId(), 21600);
   return folder;
 }
 
@@ -903,7 +997,7 @@ function uploadImage_(base64, folder, fileName) {
   const bytes = Utilities.base64Decode(m ? m[2] : raw);
   if (bytes.length > 8 * 1024 * 1024) throw new Error('ไฟล์รูปใหญ่เกินไป');
   const file = folder.createFile(Utilities.newBlob(bytes, mime, fileName));
-  shareAnyone_(file);
+  // ไม่ต้อง setSharing รายไฟล์: โฟลเดอร์แม่แชร์ "ทุกคนที่มีลิงก์" แล้ว (getFolderPath_)
   return imageUrl_(file.getId());
 }
 

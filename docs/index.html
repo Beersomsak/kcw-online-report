@@ -51,7 +51,6 @@
       <div class="flex flex-wrap gap-2 mt-4">
         <span class="hero-chip">📅 9–21 ธันวาคม 2569</span>
         <span class="hero-chip">💻 สอนออนไลน์</span>
-        <span class="hero-chip">🚌 ทัศนศึกษา</span>
         <span class="hero-chip">📄 สร้าง PDF อัตโนมัติ</span>
       </div>
     </div>
@@ -85,43 +84,11 @@
     <!-- ===================== PAGE 1: RECORD ===================== -->
     <section id="page-record">
 
-      <div class="card p-4 sm:p-6">
-        <div class="section-head">
-          <span class="step-no">1</span>
-          <div>
-            <h2 class="section-title">เลือกประเภทรายงาน</h2>
-            <p class="section-sub">เลือก 1 รูปแบบเพื่อเริ่มกรอกข้อมูล</p>
-          </div>
-        </div>
-        <div class="grid sm:grid-cols-2 gap-3 mt-4">
-          <button class="type-card" data-type="online">
-            <span class="type-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m10 8.5 4 2-4 2Z"/></svg>
-            </span>
-            <span>
-              <span class="block font-head font-semibold text-base text-brand-900">(A) จัดการเรียนการสอนออนไลน์</span>
-              <span class="block text-sm text-slate-500 mt-0.5">บันทึกทีละคาบตามตารางสอน แล้วยืนยันส่งฉบับสมบูรณ์</span>
-            </span>
-            <span class="check">✓</span>
-          </button>
-          <button class="type-card" data-type="fieldtrip">
-            <span class="type-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-            </span>
-            <span>
-              <span class="block font-head font-semibold text-base text-brand-900">(B) นำนักเรียนไปทัศนศึกษา</span>
-              <span class="block text-sm text-slate-500 mt-0.5">บันทึกจำนวนนักเรียน สถานที่ และรูปภาพประกอบ</span>
-            </span>
-            <span class="check">✓</span>
-          </button>
-        </div>
-      </div>
-
       <!-- ========== (A) ONLINE ========== -->
-      <div id="form-online" class="hidden mt-5 space-y-5">
+      <div id="form-online" class="space-y-5">
         <div class="card p-4 sm:p-6 fade-in">
           <div class="section-head">
-            <span class="step-no">2</span>
+            <span class="step-no">1</span>
             <div>
               <h2 class="section-title">ข้อมูลผู้รายงาน · สอนออนไลน์</h2>
               <p class="section-sub">เลือกวันที่และชื่อครู ระบบจะดึงคาบสอนจากตารางสอนให้อัตโนมัติ</p>
@@ -147,7 +114,7 @@
           <div class="card p-4 sm:p-6 fade-in">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="section-head">
-                <span class="step-no">3</span>
+                <span class="step-no">2</span>
                 <div>
                   <h2 class="section-title">บันทึกข้อมูลรายคาบ</h2>
                   <p id="on-day-label" class="text-sm font-semibold text-brand-700"></p>
@@ -180,62 +147,6 @@
         </div>
       </div>
 
-      <!-- ========== (B) FIELD TRIP ========== -->
-      <div id="form-fieldtrip" class="hidden mt-5 space-y-5">
-        <div class="card p-4 sm:p-6 fade-in">
-          <div class="section-head">
-            <span class="step-no">2</span>
-            <div>
-              <h2 class="section-title">ข้อมูลผู้รายงาน · ทัศนศึกษา</h2>
-              <p class="section-sub">กรอกให้ครบทุกช่องที่มีเครื่องหมาย *</p>
-            </div>
-          </div>
-          <div class="grid md:grid-cols-3 gap-3 mt-4">
-            <label class="field">
-              <span class="field-label">วันที่รายงาน <b class="text-red-500">*</b></span>
-              <select id="ft-date" class="input"></select>
-            </label>
-            <label class="field">
-              <span class="field-label">กลุ่มสาระการเรียนรู้ <b class="text-red-500">*</b></span>
-              <select id="ft-dept" class="input"></select>
-            </label>
-            <label class="field">
-              <span class="field-label">ชื่อ-นามสกุลครู <b class="text-red-500">*</b></span>
-              <select id="ft-teacher" class="input" disabled></select>
-            </label>
-            <label class="field">
-              <span class="field-label">ระดับชั้นที่นำนักเรียนไป <b class="text-red-500">*</b></span>
-              <select id="ft-grade" class="input"></select>
-            </label>
-            <label class="field">
-              <span class="field-label">ห้อง <b class="text-red-500">*</b></span>
-              <select id="ft-room" class="input" disabled></select>
-            </label>
-            <label class="field">
-              <span class="field-label">จำนวนนักเรียนที่ไป (คน) <b class="text-red-500">*</b></span>
-              <input id="ft-count" type="number" min="1" step="1" inputmode="numeric" class="input" placeholder="เช่น 35">
-            </label>
-          </div>
-        </div>
-
-        <div class="card p-4 sm:p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="section-head">
-              <span class="step-no">3</span>
-              <div>
-                <h2 class="section-title">สถานที่ทัศนศึกษา</h2>
-                <p class="section-sub">อย่างน้อย 1 สถานที่ · รูป 1–2 รูปต่อสถานที่</p>
-              </div>
-            </div>
-          </div>
-          <div id="ft-locations" class="space-y-3 mt-4"></div>
-          <button id="ft-add-loc" type="button" class="btn-outline w-full mt-3">＋ เพิ่มสถานที่</button>
-        </div>
-
-        <div class="card p-5 sm:p-6 text-center">
-          <button id="ft-save" class="btn-success w-full sm:w-auto text-base px-8 py-3">💾 บันทึกข้อมูลและสร้าง PDF</button>
-        </div>
-      </div>
     </section>
 
     <!-- ===================== PAGE 2: CHECK ===================== -->
@@ -259,7 +170,6 @@
             <select id="f-type" class="input">
               <option value="">ทั้งหมด</option>
               <option value="ONLINE">สอนออนไลน์</option>
-              <option value="FIELDTRIP">ทัศนศึกษา</option>
             </select>
           </label>
           <label class="field"><span class="field-label">กลุ่มสาระฯ</span><select id="f-dept" class="input"></select></label>
@@ -308,7 +218,7 @@
             <span class="step-no">📊</span>
             <div>
               <h2 class="section-title">อัตราการส่งรายงานรายกลุ่มสาระ</h2>
-              <p class="section-sub">นับเฉพาะวันที่ถึงกำหนดแล้วและครูมีคาบสอน · รายงานทัศนศึกษานับว่าส่งแล้ว</p>
+              <p class="section-sub">นับเฉพาะวันที่ถึงกำหนดแล้วและครูมีคาบสอน</p>
             </div>
           </div>
           <button id="trk-refresh" class="btn-ghost">🔄 โหลดข้อมูลใหม่</button>
@@ -342,7 +252,6 @@
         </div>
         <div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-xs text-slate-600">
           <span class="legend"><i class="trk done">✓</i>ส่งสมบูรณ์</span>
-          <span class="legend"><i class="trk fieldtrip">🚌</i>ทัศนศึกษา</span>
           <span class="legend"><i class="trk draft">2/4</i>กรอกค้าง (ร่าง)</span>
           <span class="legend"><i class="trk missing">✕</i>ยังไม่ส่ง</span>
           <span class="legend"><i class="trk upcoming">4</i>ยังไม่ถึงวัน (จำนวนคาบ)</span>
@@ -408,7 +317,7 @@
           <button id="adm-daily-view" class="btn-ghost justify-center py-2.5">👁 ดูสรุป</button>
           <button id="adm-daily-pdf" class="btn-primary">📄 สร้าง PDF สรุปรายวัน</button>
         </div>
-        <p class="text-xs text-slate-500 mt-2">PDF สำหรับเสนอผู้อำนวยการ: สรุปรายกลุ่มสาระ, รูปแบบการสอน, ทัศนศึกษา, รายชื่อครูที่ยังไม่ส่ง · นับนักเรียนเฉพาะรายงานที่ส่งสมบูรณ์</p>
+        <p class="text-xs text-slate-500 mt-2">PDF สำหรับเสนอผู้อำนวยการ: สรุปรายกลุ่มสาระ, รูปแบบการสอน, รายชื่อครูที่ยังไม่ส่ง · นับนักเรียนเฉพาะรายงานที่ส่งสมบูรณ์</p>
         <div id="adm-daily-pdf-links" class="mt-3"></div>
       </div>
       <div id="adm-daily-out"></div>
@@ -417,12 +326,12 @@
     <!-- ===== จัดการรายงาน ===== -->
     <div data-adm-pane="reports" class="hidden space-y-4">
       <div class="card p-4 sm:p-6">
-        <p class="text-sm text-slate-600 mb-3"><b>ปลดล็อก</b> รายงานสอนออนไลน์ที่ส่งสมบูรณ์แล้ว → กลับเป็นร่าง ให้ครูแก้ไขและกดยืนยันส่งใหม่ (PDF เดิมถูกย้ายไปถังขยะ) · <b>ลบ</b> รายงานทัศนศึกษาที่ผิด ให้ครูบันทึกใหม่</p>
+        <p class="text-sm text-slate-600 mb-3"><b>ปลดล็อก</b> รายงานสอนออนไลน์ที่ส่งสมบูรณ์แล้ว → กลับเป็นร่าง ให้ครูแก้ไขและกดยืนยันส่งใหม่ (PDF เดิมถูกย้ายไปถังขยะ)</p>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <label class="field"><span class="field-label">ค้นหาชื่อครู</span><input id="adm-r-q" type="search" class="input" placeholder="พิมพ์ชื่อ..."></label>
           <label class="field"><span class="field-label">วันที่</span><select id="adm-r-date" class="input"></select></label>
           <label class="field"><span class="field-label">ประเภท</span>
-            <select id="adm-r-type" class="input"><option value="">ทั้งหมด</option><option value="ONLINE">สอนออนไลน์</option><option value="FIELDTRIP">ทัศนศึกษา</option></select></label>
+            <select id="adm-r-type" class="input"><option value="">ทั้งหมด</option><option value="ONLINE">สอนออนไลน์</option></select></label>
           <label class="field"><span class="field-label">สถานะ</span>
             <select id="adm-r-status" class="input"><option value="">ทั้งหมด</option><option value="COMPLETED">สมบูรณ์</option><option value="DRAFT">ร่าง</option></select></label>
         </div>
@@ -711,9 +620,9 @@ function admRenderDaily(s) {
         <div class="text-sm">${list(s.missing, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${esc(m.dept)}</span></li>`)}</div></div>
       <div class="card p-4"><div class="font-head font-semibold text-amber-700 mb-2">กรอกค้าง (${s.drafts.length})</div>
         <div class="text-sm">${list(s.drafts, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${m.saved}/${m.total} คาบ</span></li>`)}</div></div>
-      <div class="card p-4"><div class="font-head font-semibold text-brand-900 mb-2">รูปแบบการสอน / ทัศนศึกษา</div>
+      <div class="card p-4"><div class="font-head font-semibold text-brand-900 mb-2">รูปแบบการสอน</div>
         <div class="text-sm space-y-1">${Object.keys(s.modes).map(m => `<div class="flex justify-between"><span>${esc(m)}</span><b>${s.modes[m]} คาบ (${pct(s.modes[m], modeTotal)}%)</b></div>`).join('')}
-          <div class="flex justify-between border-t border-dashed pt-1 mt-1"><span>🚌 ทัศนศึกษา</span><b>${s.trips.length} รายการ</b></div></div></div>
+          </div></div>
     </div>`;
 }
 
@@ -974,7 +883,7 @@ function admBind() {
     </div>
   </div>
 
-  <script src="config.js?v=aa3d465883"></script>
-  <script src="assets/app.js?v=aa3d465883"></script>
+  <script src="config.js?v=f8a89c54bd"></script>
+  <script src="assets/app.js?v=f8a89c54bd"></script>
 </body>
 </html>

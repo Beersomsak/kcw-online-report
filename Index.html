@@ -45,7 +45,6 @@
       <div class="flex flex-wrap gap-2 mt-4">
         <span class="hero-chip">📅 9–21 ธันวาคม 2569</span>
         <span class="hero-chip">💻 สอนออนไลน์</span>
-        <span class="hero-chip">🚌 ทัศนศึกษา</span>
         <span class="hero-chip">📄 สร้าง PDF อัตโนมัติ</span>
       </div>
     </div>
@@ -79,43 +78,11 @@
     <!-- ===================== PAGE 1: RECORD ===================== -->
     <section id="page-record">
 
-      <div class="card p-4 sm:p-6">
-        <div class="section-head">
-          <span class="step-no">1</span>
-          <div>
-            <h2 class="section-title">เลือกประเภทรายงาน</h2>
-            <p class="section-sub">เลือก 1 รูปแบบเพื่อเริ่มกรอกข้อมูล</p>
-          </div>
-        </div>
-        <div class="grid sm:grid-cols-2 gap-3 mt-4">
-          <button class="type-card" data-type="online">
-            <span class="type-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m10 8.5 4 2-4 2Z"/></svg>
-            </span>
-            <span>
-              <span class="block font-head font-semibold text-base text-brand-900">(A) จัดการเรียนการสอนออนไลน์</span>
-              <span class="block text-sm text-slate-500 mt-0.5">บันทึกทีละคาบตามตารางสอน แล้วยืนยันส่งฉบับสมบูรณ์</span>
-            </span>
-            <span class="check">✓</span>
-          </button>
-          <button class="type-card" data-type="fieldtrip">
-            <span class="type-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-            </span>
-            <span>
-              <span class="block font-head font-semibold text-base text-brand-900">(B) นำนักเรียนไปทัศนศึกษา</span>
-              <span class="block text-sm text-slate-500 mt-0.5">บันทึกจำนวนนักเรียน สถานที่ และรูปภาพประกอบ</span>
-            </span>
-            <span class="check">✓</span>
-          </button>
-        </div>
-      </div>
-
       <!-- ========== (A) ONLINE ========== -->
-      <div id="form-online" class="hidden mt-5 space-y-5">
+      <div id="form-online" class="space-y-5">
         <div class="card p-4 sm:p-6 fade-in">
           <div class="section-head">
-            <span class="step-no">2</span>
+            <span class="step-no">1</span>
             <div>
               <h2 class="section-title">ข้อมูลผู้รายงาน · สอนออนไลน์</h2>
               <p class="section-sub">เลือกวันที่และชื่อครู ระบบจะดึงคาบสอนจากตารางสอนให้อัตโนมัติ</p>
@@ -141,7 +108,7 @@
           <div class="card p-4 sm:p-6 fade-in">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="section-head">
-                <span class="step-no">3</span>
+                <span class="step-no">2</span>
                 <div>
                   <h2 class="section-title">บันทึกข้อมูลรายคาบ</h2>
                   <p id="on-day-label" class="text-sm font-semibold text-brand-700"></p>
@@ -174,62 +141,6 @@
         </div>
       </div>
 
-      <!-- ========== (B) FIELD TRIP ========== -->
-      <div id="form-fieldtrip" class="hidden mt-5 space-y-5">
-        <div class="card p-4 sm:p-6 fade-in">
-          <div class="section-head">
-            <span class="step-no">2</span>
-            <div>
-              <h2 class="section-title">ข้อมูลผู้รายงาน · ทัศนศึกษา</h2>
-              <p class="section-sub">กรอกให้ครบทุกช่องที่มีเครื่องหมาย *</p>
-            </div>
-          </div>
-          <div class="grid md:grid-cols-3 gap-3 mt-4">
-            <label class="field">
-              <span class="field-label">วันที่รายงาน <b class="text-red-500">*</b></span>
-              <select id="ft-date" class="input"></select>
-            </label>
-            <label class="field">
-              <span class="field-label">กลุ่มสาระการเรียนรู้ <b class="text-red-500">*</b></span>
-              <select id="ft-dept" class="input"></select>
-            </label>
-            <label class="field">
-              <span class="field-label">ชื่อ-นามสกุลครู <b class="text-red-500">*</b></span>
-              <select id="ft-teacher" class="input" disabled></select>
-            </label>
-            <label class="field">
-              <span class="field-label">ระดับชั้นที่นำนักเรียนไป <b class="text-red-500">*</b></span>
-              <select id="ft-grade" class="input"></select>
-            </label>
-            <label class="field">
-              <span class="field-label">ห้อง <b class="text-red-500">*</b></span>
-              <select id="ft-room" class="input" disabled></select>
-            </label>
-            <label class="field">
-              <span class="field-label">จำนวนนักเรียนที่ไป (คน) <b class="text-red-500">*</b></span>
-              <input id="ft-count" type="number" min="1" step="1" inputmode="numeric" class="input" placeholder="เช่น 35">
-            </label>
-          </div>
-        </div>
-
-        <div class="card p-4 sm:p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="section-head">
-              <span class="step-no">3</span>
-              <div>
-                <h2 class="section-title">สถานที่ทัศนศึกษา</h2>
-                <p class="section-sub">อย่างน้อย 1 สถานที่ · รูป 1–2 รูปต่อสถานที่</p>
-              </div>
-            </div>
-          </div>
-          <div id="ft-locations" class="space-y-3 mt-4"></div>
-          <button id="ft-add-loc" type="button" class="btn-outline w-full mt-3">＋ เพิ่มสถานที่</button>
-        </div>
-
-        <div class="card p-5 sm:p-6 text-center">
-          <button id="ft-save" class="btn-success w-full sm:w-auto text-base px-8 py-3">💾 บันทึกข้อมูลและสร้าง PDF</button>
-        </div>
-      </div>
     </section>
 
     <!-- ===================== PAGE 2: CHECK ===================== -->
@@ -253,7 +164,6 @@
             <select id="f-type" class="input">
               <option value="">ทั้งหมด</option>
               <option value="ONLINE">สอนออนไลน์</option>
-              <option value="FIELDTRIP">ทัศนศึกษา</option>
             </select>
           </label>
           <label class="field"><span class="field-label">กลุ่มสาระฯ</span><select id="f-dept" class="input"></select></label>
@@ -302,7 +212,7 @@
             <span class="step-no">📊</span>
             <div>
               <h2 class="section-title">อัตราการส่งรายงานรายกลุ่มสาระ</h2>
-              <p class="section-sub">นับเฉพาะวันที่ถึงกำหนดแล้วและครูมีคาบสอน · รายงานทัศนศึกษานับว่าส่งแล้ว</p>
+              <p class="section-sub">นับเฉพาะวันที่ถึงกำหนดแล้วและครูมีคาบสอน</p>
             </div>
           </div>
           <button id="trk-refresh" class="btn-ghost">🔄 โหลดข้อมูลใหม่</button>
@@ -336,7 +246,6 @@
         </div>
         <div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-xs text-slate-600">
           <span class="legend"><i class="trk done">✓</i>ส่งสมบูรณ์</span>
-          <span class="legend"><i class="trk fieldtrip">🚌</i>ทัศนศึกษา</span>
           <span class="legend"><i class="trk draft">2/4</i>กรอกค้าง (ร่าง)</span>
           <span class="legend"><i class="trk missing">✕</i>ยังไม่ส่ง</span>
           <span class="legend"><i class="trk upcoming">4</i>ยังไม่ถึงวัน (จำนวนคาบ)</span>

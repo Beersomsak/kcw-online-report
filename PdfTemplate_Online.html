@@ -4,46 +4,94 @@
 <meta charset="utf-8">
 <style>
   <?!= d.fontCss ?>
-  @page { size: A4; margin: 1.5cm 1.6cm 1.5cm 1.6cm; }
+  @page { size: A4; margin: 1.2cm 1.4cm 1.3cm 1.4cm; }
   * { box-sizing: border-box; }
-  body { font-family: 'Sarabun', 'TH Sarabun New', 'Tahoma', sans-serif; font-size: 11pt; color: #111; line-height: 1.45; margin: 0; }
-  .head { text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 6px; margin-bottom: 10px; }
-  .head .logo { height: 2.3cm; width: auto; display: block; margin: 0 auto 4px; }
-  .head .t1 { font-size: 15pt; font-weight: 700; color: #1e3a8a; }
-  .head .t2 { font-size: 12pt; font-weight: 700; }
-  .head .t3 { font-size: 10pt; color: #444; }
+  body { font-family: 'Sarabun', 'TH Sarabun New', 'Tahoma', sans-serif; font-size: 11pt; color: #1f2540; line-height: 1.45; margin: 0; }
   table { border-collapse: collapse; width: 100%; }
-  .info td { padding: 2px 4px; font-size: 11pt; vertical-align: top; }
-  .info .k { width: 24%; font-weight: 700; }
-  .grid th, .grid td { border: 1px solid #555; padding: 4px 4px; font-size: 10pt; text-align: center; }
-  .grid th { background: #dbe4f5; font-weight: 700; }
+
+  /* ===== Header ===== */
+  .hero td { vertical-align: middle; }
+  .hero .band { background: #14215c; color: #ffffff; padding: 10px 14px; }
+  .hero .logo-cell { width: 2.6cm; background: #ffffff; text-align: center; border: 3px solid #f2b01e; }
+  .hero .logo { height: 2.2cm; width: auto; }
+  .hero .school { font-size: 10.5pt; font-weight: 700; color: #f7c548; }
+  .hero .title { font-size: 17pt; font-weight: 700; color: #ffffff; line-height: 1.25; }
+  .hero .sub { font-size: 10.5pt; color: #dbe4ff; }
+  .stripe td { height: 5px; padding: 0; }
+  .s1 { background: #f2b01e; } .s2 { background: #14b8a6; } .s3 { background: #f2615a; } .s4 { background: #7c3aed; } .s5 { background: #2d4bc0; }
+
+  .rid { text-align: right; font-size: 9pt; color: #64708f; margin: 4px 0 8px; }
+
+  /* ===== Info cards ===== */
+  .info { border-spacing: 5px 0; border-collapse: separate; }
+  .info td { width: 25%; padding: 7px 10px; vertical-align: top; border-radius: 6px; }
+  .info .k { display: block; font-size: 8.5pt; font-weight: 700; letter-spacing: .02em; }
+  .info .v { display: block; font-size: 11pt; font-weight: 700; color: #14215c; }
+  .c-blue { background: #e3e8fb; border-left: 4px solid #2d4bc0; } .c-blue .k { color: #2d4bc0; }
+  .c-teal { background: #ccfbf1; border-left: 4px solid #0d9488; } .c-teal .k { color: #0d9488; }
+  .c-gold { background: #fdf1cf; border-left: 4px solid #f2b01e; } .c-gold .k { color: #b7791f; }
+  .c-violet { background: #ede9fe; border-left: 4px solid #7c3aed; } .c-violet .k { color: #7c3aed; }
+
+  /* ===== Section heading ===== */
+  h3 { font-size: 12.5pt; color: #14215c; margin: 14px 0 6px; padding: 3px 0 3px 10px; border-left: 6px solid #f2b01e; background: #f1f4fe; }
+
+  /* ===== Summary table ===== */
+  .grid th, .grid td { border: 1px solid #c7cfe6; padding: 4px 4px; font-size: 10pt; text-align: center; }
+  .grid th { background: #1b2c7a; color: #ffffff; font-weight: 700; }
+  .grid th.p { background: #0d9488; } .grid th.a { background: #dc2626; } .grid th.s { background: #ea580c; } .grid th.l { background: #7c3aed; } .grid th.t { background: #b7791f; }
   .grid td.l { text-align: left; }
-  .grid tr.sum td { background: #f1f5f9; font-weight: 700; }
-  h3 { font-size: 12pt; color: #1e3a8a; margin: 14px 0 6px; }
-  .pblock { page-break-inside: avoid; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 8px; }
-  .pblock .cap { font-weight: 700; font-size: 10.5pt; margin-bottom: 4px; }
-  .pblock .cap span { font-weight: 400; color: #444; }
-  .photos td { width: 33.33%; text-align: center; vertical-align: middle; padding: 3px; height: 4.3cm; }
-  .photos img { max-width: 5.3cm; max-height: 4.1cm; border: 1px solid #999; }
-  .sign { page-break-inside: avoid; margin-top: 22px; }
-  .sign td { width: 33.33%; text-align: center; vertical-align: top; font-size: 10.5pt; padding: 8px 4px; }
-  .sign .line { margin-top: 26px; }
-  .foot { margin-top: 10px; font-size: 8.5pt; color: #666; text-align: right; }
+  .grid tr.z td { background: #f7f8fd; }
+  .grid td.p { color: #0f766e; font-weight: 700; } .grid td.a { color: #dc2626; } .grid td.s { color: #c2410c; } .grid td.l2 { color: #6d28d9; }
+  .grid tr.sum td { background: #fdf1cf; font-weight: 700; color: #14215c; border-top: 2px solid #f2b01e; }
+  .mode { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 9pt; font-weight: 700; }
+  .m-online { background: #dbeafe; color: #1d4ed8; } .m-hand { background: #dcfce7; color: #15803d; } .m-demand { background: #f3e8ff; color: #7e22ce; }
+
+  /* ===== Period photo blocks ===== */
+  .pblock { page-break-inside: avoid; margin-bottom: 10px; border: 1px solid #d7dcea; border-radius: 6px; }
+  .pblock .cap td { padding: 5px 10px; }
+  .pblock .no { width: 1.6cm; background: #2d4bc0; color: #ffffff; text-align: center; font-weight: 700; font-size: 10pt; }
+  .pblock .no b { font-size: 14pt; display: block; line-height: 1.1; }
+  .pblock .ctext { background: #f1f4fe; font-weight: 700; font-size: 10.5pt; color: #14215c; }
+  .pblock .ctext span { font-weight: 400; color: #46506e; font-size: 9.5pt; }
+  .photos { margin: 8px auto 8px auto; width: auto; border-collapse: separate; border-spacing: 10px 0; }
+  .photos td { text-align: center; vertical-align: middle; padding: 0; }
+  .photos img { border: 1px solid #c7cfe6; padding: 2px; background: #ffffff; }
+  .n1 img { max-width: 9cm; max-height: 6.2cm; }
+  .n2 img { max-width: 7.6cm; max-height: 5.2cm; }
+  .n3 img { max-width: 5.4cm; max-height: 4.2cm; }
+  .nophoto { color: #94a3b8; font-size: 9.5pt; padding: 10px; text-align: center; }
+
+  /* ===== Signatures ===== */
+  .sign { page-break-inside: avoid; margin-top: 20px; }
+  .sign td { width: 50%; text-align: center; vertical-align: top; font-size: 11pt; padding: 10px 8px; }
+  .sign .box { border: 1px dashed #c7cfe6; border-radius: 8px; padding: 10px 6px 12px; background: #fbfcff; }
+  .sign .line { margin-top: 30px; }
+  .sign .who { font-weight: 700; color: #14215c; }
+  .sign .role { color: #46506e; }
+  .foot { margin-top: 10px; font-size: 8.5pt; color: #8a93ad; text-align: center; border-top: 1px solid #e4e7f1; padding-top: 4px; }
 </style>
 </head>
 <body>
-  <div class="head">
-    <? if (d.logo) { ?><img class="logo" src="<?!= d.logo ?>"><? } ?>
-    <div class="t1">รายงานการจัดการเรียนการสอนออนไลน์</div>
-    <div class="t2"><?= d.periodLabel ?> &nbsp; <?= d.school ?></div>
-    <div class="t3">เลขที่รายงาน <?= d.reportId ?></div>
-  </div>
+  <table class="hero">
+    <tr>
+      <? if (d.logo) { ?><td class="logo-cell"><img class="logo" src="<?!= d.logo ?>"></td><? } ?>
+      <td class="band">
+        <div class="school"><?= d.school ?></div>
+        <div class="title">รายงานการจัดการเรียนการสอนออนไลน์</div>
+        <div class="sub"><?= d.periodLabel ?></div>
+      </td>
+    </tr>
+  </table>
+  <table class="stripe"><tr><td class="s1"></td><td class="s2"></td><td class="s3"></td><td class="s4"></td><td class="s5"></td></tr></table>
+  <div class="rid">เลขที่รายงาน <?= d.reportId ?></div>
 
   <table class="info">
-    <tr><td class="k">ชื่อ-นามสกุลครู</td><td><?= d.fullName ?></td></tr>
-    <tr><td class="k">กลุ่มสาระการเรียนรู้</td><td><?= d.department ?></td></tr>
-    <tr><td class="k">วันที่รายงาน</td><td><?= d.dateLabel ?></td></tr>
-    <tr><td class="k">จำนวนคาบที่สอน</td><td><?= d.periods.length ?> คาบ</td></tr>
+    <tr>
+      <td class="c-blue"><span class="k">ชื่อ-นามสกุลครู</span><span class="v"><?= d.fullName ?></span></td>
+      <td class="c-teal"><span class="k">กลุ่มสาระการเรียนรู้</span><span class="v"><?= d.department ?></span></td>
+      <td class="c-gold"><span class="k">วันที่รายงาน</span><span class="v"><?= d.dateLabel ?></span></td>
+      <td class="c-violet"><span class="k">จำนวนคาบที่สอน / นักเรียนมาเรียน</span><span class="v"><?= d.periods.length ?> คาบ · <?= d.totals.present ?>/<?= d.totals.all ?> คน</span></td>
+    </tr>
   </table>
 
   <h3>ตารางสรุปการจัดการเรียนการสอน</h3>
@@ -54,23 +102,23 @@
       <th rowspan="2">ชื่อวิชา</th>
       <th rowspan="2" style="width:9%">ชั้น/ห้อง</th>
       <th colspan="5">จำนวนนักเรียน (คน)</th>
-      <th rowspan="2" style="width:12%">รูปแบบ</th>
+      <th rowspan="2" style="width:13%">รูปแบบ</th>
     </tr>
     <tr>
-      <th style="width:7%">มาเรียน</th><th style="width:6%">ขาด</th><th style="width:6%">ป่วย</th><th style="width:6%">กิจ</th><th style="width:6%">รวม</th>
+      <th class="p" style="width:7%">มาเรียน</th><th class="a" style="width:6%">ขาด</th><th class="s" style="width:6%">ป่วย</th><th class="l" style="width:6%">กิจ</th><th class="t" style="width:6%">รวม</th>
     </tr>
-    <? d.periods.forEach(function (p) { ?>
-    <tr>
-      <td><?= p.period ?></td>
+    <? d.periods.forEach(function (p, i) { ?>
+    <tr class="<?= i % 2 ? 'z' : '' ?>">
+      <td><b><?= p.period ?></b></td>
       <td><?= p.subjectCode ?></td>
       <td class="l"><?= p.subjectName ?></td>
       <td><?= p.classRoom ?></td>
-      <td><?= p.counts.present ?></td>
-      <td><?= p.counts.absent ?></td>
-      <td><?= p.counts.sick ?></td>
-      <td><?= p.counts.leave ?></td>
+      <td class="p"><?= p.counts.present ?></td>
+      <td class="a"><?= p.counts.absent ?></td>
+      <td class="s"><?= p.counts.sick ?></td>
+      <td class="l2"><?= p.counts.leave ?></td>
       <td><b><?= p.counts.all ?></b></td>
-      <td><?= p.mode ?></td>
+      <td><span class="mode <?= p.modeClass ?>"><?= p.mode ?></span></td>
     </tr>
     <? }); ?>
     <tr class="sum">
@@ -80,44 +128,48 @@
       <td><?= d.totals.sick ?></td>
       <td><?= d.totals.leave ?></td>
       <td><?= d.totals.all ?></td>
-      <td></td>
+      <td>มาเรียน <?= d.presentPct ?>%</td>
     </tr>
   </table>
 
   <h3>ภาพประกอบการจัดการเรียนการสอน</h3>
   <? d.periods.forEach(function (p) { ?>
   <div class="pblock">
-    <div class="cap">คาบที่ <?= p.period ?> : <?= p.subjectCode ?> <?= p.subjectName ?> <span>(ชั้น <?= p.classRoom ?> · <?= p.mode ?>)</span></div>
-    <table class="photos">
+    <table class="cap">
       <tr>
-        <? for (var i = 0; i < 3; i++) { ?>
-        <td><? if (p.images[i]) { ?><img src="<?!= p.images[i] ?>"><? } ?></td>
-        <? } ?>
+        <td class="no">คาบที่<b><?= p.period ?></b></td>
+        <td class="ctext"><?= p.subjectCode ?> <?= p.subjectName ?><br><span>ชั้น <?= p.classRoom ?> · รูปแบบ <?= p.mode ?> · มาเรียน <?= p.counts.present ?>/<?= p.counts.all ?> คน</span></td>
       </tr>
     </table>
+    <? if (p.images.length) { ?>
+    <table class="photos n<?= p.images.length ?>" align="center">
+      <tr>
+        <? p.images.forEach(function (src) { ?><td><img src="<?!= src ?>"></td><? }); ?>
+      </tr>
+    </table>
+    <? } else { ?><div class="nophoto">— ไม่มีรูปภาพ —</div><? } ?>
   </div>
   <? }); ?>
 
   <table class="sign">
     <tr>
       <td>
-        <div class="line">ลงชื่อ ......................................................</div>
-        <div>( <?= d.fullName ?> )</div>
-        <div>ผู้รายงาน</div>
+        <div class="box">
+          <div class="line">ลงชื่อ ......................................................</div>
+          <div class="who">( <?= d.fullName ?> )</div>
+          <div class="role">ผู้รายงาน</div>
+        </div>
       </td>
       <td>
-        <div class="line">ลงชื่อ ......................................................</div>
-        <div>( ...................................................... )</div>
-        <div>หัวหน้ากลุ่มสาระการเรียนรู้<?= d.department ?></div>
-      </td>
-      <td>
-        <div class="line">ลงชื่อ ......................................................</div>
-        <div>( ...................................................... )</div>
-        <div>ผู้อำนวยการ<?= d.school ?></div>
+        <div class="box">
+          <div class="line">ลงชื่อ ......................................................</div>
+          <div class="who">( <?= d.signerName ?> )</div>
+          <div class="role"><?= d.signerTitle ?></div>
+        </div>
       </td>
     </tr>
   </table>
 
-  <div class="foot">พิมพ์จากระบบเมื่อ <?= d.generatedAt ?></div>
+  <div class="foot">พิมพ์จากระบบรายงานการจัดการเรียนการสอนออนไลน์ <?= d.school ?> · <?= d.generatedAt ?></div>
 </body>
 </html>

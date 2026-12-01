@@ -20,6 +20,7 @@ function createOnlinePdf_(data) {
     return {
       period: p.period, subjectCode: p.subjectCode, subjectName: p.subjectName,
       classRoom: p.classRoom, mode: p.mode, counts: c,
+      modeClass: { 'On Line': 'm-online', 'On Hand': 'm-hand', 'On Demand': 'm-demand' }[p.mode] || 'm-online',
       images: p.images.map(imageDataUri_).filter(String)
     };
   });
@@ -34,6 +35,9 @@ function createOnlinePdf_(data) {
     fullName: data.fullName,
     periods: periods,
     totals: totals,
+    presentPct: totals.all ? (totals.present * 100 / totals.all).toFixed(1) : '0.0',
+    signerName: PDF_SIGNER_NAME,
+    signerTitle: PDF_SIGNER_TITLE,
     generatedAt: thaiDateTimeNow_(),
     fontCss: getSarabunFontCss_(),
     logo: getLogoDataUri_()
