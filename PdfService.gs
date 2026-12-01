@@ -21,7 +21,8 @@ function createOnlinePdf_(data) {
       period: p.period, subjectCode: p.subjectCode, subjectName: p.subjectName,
       classRoom: p.classRoom, mode: normalizeModes_(p.mode).join(', '), counts: c,
       modeList: normalizeModes_(p.mode).map(function (m) {
-        return { name: m, color: { 'On Line': '#1e40af', 'On Hand': '#166534', 'On Demand': '#6b21a8' }[m] || '#1e40af' };
+        const c = { 'On Line': ['#1e40af', '#dbeafe', '#93c5fd'], 'On Hand': ['#166534', '#dcfce7', '#86efac'], 'On Demand': ['#6b21a8', '#f3e8ff', '#d8b4fe'] }[m] || ['#1e40af', '#dbeafe', '#93c5fd'];
+        return { name: m, color: c[0], bg: c[1], line: c[2] };
       }),
       images: p.images.map(imageDataUri_).filter(String)
     };

@@ -2,69 +2,77 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<!-- โทนเอกสารวิชาการ (ชุดเดียวกับ PdfTemplate_Online) · สีพื้นใส่ bgcolor + print-color-adjust: exact เพราะตัวแปลง PDF ของ Google ไม่พิมพ์ CSS background -->
+<!-- ดีไซน์ชุดเดียวกับ PdfTemplate_Online: ทางการ + พาสเทลสดใส · สีพื้นใส่ bgcolor + print-color-adjust: exact (ตัวแปลง PDF ของ Google ไม่พิมพ์ CSS background) -->
 <style>
   <?!= d.fontCss ?>
-  @page { size: A4; margin: 1.3cm 1.5cm 1.3cm 1.5cm; }
+  @page { size: A4; margin: 1.2cm 1.4cm 1.2cm 1.4cm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: 'Sarabun', 'TH Sarabun New', 'Tahoma', sans-serif; font-size: 10.5pt; color: #1f2937; line-height: 1.4; margin: 0; }
+  body { font-family: 'Sarabun', 'TH Sarabun New', 'Tahoma', sans-serif; font-size: 10.5pt; color: #1e293b; line-height: 1.4; margin: 0; }
   table { border-collapse: collapse; width: 100%; }
-  .hero td { vertical-align: middle; }
-  .hero .logo-cell { width: 2.3cm; text-align: center; padding-right: 10px; }
+  .hero { border: 1.5px solid #bfd3f6; }
+  .hero td { vertical-align: middle; background: #eef4ff; }
+  .hero .logo-cell { width: 2.5cm; text-align: center; padding: 8px 6px 8px 12px; }
   .hero .logo { height: 2cm; width: auto; }
-  .hero .t1 { font-size: 15pt; font-weight: 700; color: #0f1f5c; line-height: 1.25; }
-  .hero .t2 { font-size: 10.5pt; font-weight: 700; color: #1e3a8a; }
+  .hero .text { padding: 8px 12px 8px 6px; }
+  .hero .t1 { font-size: 15.5pt; font-weight: 700; color: #1e3a8a; line-height: 1.25; }
+  .hero .t2 { font-size: 10.5pt; font-weight: 700; color: #b45309; }
   .hero .t3 { font-size: 11pt; font-weight: 700; color: #475569; }
-  .rule1 td { height: 3px; padding: 0; background: #1e3a8a; }
-  .rule2 td { height: 1.5px; padding: 0; background: #c9a227; }
+  .stripe td { height: 5px; padding: 0; }
   .h3 { margin: 12px 0 5px; }
-  .h3 td { font-size: 12pt; font-weight: 700; color: #0f1f5c; padding: 2px 0 3px 8px; border-left: 4px solid #c9a227; border-bottom: 1.5px solid #1e3a8a; }
-  .kpi { margin-top: 10px; border: 1px solid #94a3b8; }
-  .kpi td { width: 25%; text-align: center; padding: 6px 4px; vertical-align: top; border: 1px solid #94a3b8; background: #f5f7fc; }
-  .kpi .n { font-size: 17pt; font-weight: 700; color: #1e3a8a; line-height: 1.1; }
-  .kpi .l { font-size: 9pt; color: #475569; }
+  .h3 .num { width: 0.75cm; text-align: center; font-size: 11pt; font-weight: 700; color: #ffffff; background: #3b82f6; }
+  .h3 .ttl { font-size: 12pt; font-weight: 700; color: #1e3a8a; padding: 1px 10px; border-bottom: 2px solid #bfd3f6; }
+  .kpi { margin-top: 10px; border-collapse: separate; border-spacing: 6px 0; margin-left: -6px; width: calc(100% + 12px); }
+  .kpi td { width: 25%; text-align: center; padding: 6px 4px; vertical-align: top; border: 1px solid; border-top-width: 4px; }
+  .kpi .n { font-size: 17pt; font-weight: 700; line-height: 1.1; }
+  .kpi .l { font-size: 9pt; color: #334155; }
+  .k-sky { background: #e0f2fe; border-color: #7dd3fc; border-top-color: #0284c7; } .k-sky .n { color: #0369a1; }
+  .k-rose { background: #ffe4e6; border-color: #fda4af; border-top-color: #e11d48; } .k-rose .n { color: #be123c; }
+  .k-mint { background: #dcfce7; border-color: #86efac; border-top-color: #16a34a; } .k-mint .n { color: #15803d; }
+  .k-lav { background: #ede9fe; border-color: #c4b5fd; border-top-color: #7c3aed; } .k-lav .n { color: #6d28d9; }
   .grid { border: 1.5px solid #1e3a8a; }
-  .grid th, .grid td { border: 1px solid #94a3b8; padding: 3px 4px; font-size: 9.5pt; text-align: center; }
+  .grid th, .grid td { border: 1px solid #cbd5e1; padding: 3px 4px; font-size: 9.5pt; text-align: center; }
   .grid th { background: #1e3a8a; color: #ffffff; font-weight: 700; border-color: #1e3a8a; }
-  .grid th.sub { background: #dbe4f5; color: #0f1f5c; border-color: #94a3b8; }
-  .grid tr.z td { background: #f5f7fc; }
-  .grid td.l { text-align: left; }
-  .grid tr.sum td { background: #fbf5e2; font-weight: 700; color: #0f1f5c; border-top: 1.5px solid #1e3a8a; }
-  .bad { color: #b91c1c; font-weight: 700; }
+  .grid th.sub { background: #dbeafe; color: #1e3a8a; border-color: #cbd5e1; }
+  .grid tr.z td { background: #f8fbff; }
+  .grid td.l { text-align: left; font-weight: 700; color: #1e3a8a; }
+  .grid tr.sum td { background: #fef9c3; font-weight: 700; color: #1e3a8a; border-top: 1.5px solid #1e3a8a; }
+  .bad { color: #be123c; font-weight: 700; }
   .note { font-size: 8.5pt; color: #64748b; margin-top: 3px; }
-  .cols td { vertical-align: top; width: 50%; padding: 0 8px 0 0; font-size: 9.5pt; }
-  .sign { page-break-inside: avoid; margin-top: 22px; }
-  .sign td { width: 50%; text-align: center; vertical-align: top; font-size: 10.5pt; padding: 8px 4px; }
-  .sign .line { margin-top: 26px; }
-  .sign .role { color: #1e3a8a; }
-  .foot { margin-top: 10px; font-size: 8.5pt; color: #64748b; text-align: center; border-top: 1px solid #c9a227; padding-top: 4px; }
+  .cols { border-collapse: separate; border-spacing: 6px 0; margin-left: -6px; width: calc(100% + 12px); }
+  .cols td { vertical-align: top; width: 50%; padding: 6px 10px; font-size: 9.5pt; border: 1px solid; border-left-width: 5px; }
+  .cols .miss { background: #fff1f2; border-color: #fda4af; border-left-color: #e11d48; }
+  .cols .draft { background: #fff7ed; border-color: #fdba74; border-left-color: #ea580c; }
+  .sign { page-break-inside: avoid; margin-top: 18px; border-collapse: separate; border-spacing: 10px 0; margin-left: -10px; width: calc(100% + 20px); }
+  .sign td { width: 50%; text-align: center; vertical-align: top; font-size: 10.5pt; padding: 10px 6px 12px; background: #f8fbff; border: 1px dashed #93c5fd; }
+  .sign .line { margin-top: 24px; }
+  .sign .role { color: #1e3a8a; font-weight: 700; }
+  .foot { margin-top: 6px; font-size: 8.5pt; color: #64748b; text-align: center; }
   .avoid { page-break-inside: avoid; }
 </style>
 </head>
 <body>
   <table class="hero">
     <tr>
-      <? if (d.logo) { ?><td class="logo-cell"><img class="logo" src="<?!= d.logo ?>"></td><? } ?>
-      <td>
+      <? if (d.logo) { ?><td class="logo-cell" bgcolor="#eef4ff"><img class="logo" src="<?!= d.logo ?>"></td><? } ?>
+      <td class="text" bgcolor="#eef4ff">
         <div class="t1">สรุปรายงานการจัดการเรียนการสอนออนไลน์ประจำวัน</div>
         <div class="t2"><?= d.school ?> · <?= d.periodLabel ?></div>
         <div class="t3"><?= d.s.dateLabel ?></div>
       </td>
     </tr>
   </table>
-  <table class="rule1" style="margin-top:6px"><tr><td bgcolor="#1e3a8a"></td></tr></table>
-  <table class="rule2" style="margin-top:2px"><tr><td bgcolor="#c9a227"></td></tr></table>
+  <table class="stripe"><tr><td bgcolor="#60a5fa"></td><td bgcolor="#34d399"></td><td bgcolor="#fbbf24"></td><td bgcolor="#fb923c"></td><td bgcolor="#a78bfa"></td></tr></table>
 
   <table class="kpi">
     <tr>
-      <td bgcolor="#f5f7fc"><div class="n"><?= d.s.totals.done ?>/<?= d.s.totals.teachers ?></div><div class="l">ครูที่ส่งรายงานแล้ว (<?= d.submitPct ?>%)</div></td>
-      <td bgcolor="#f5f7fc"><div class="n <?= d.s.totals.missing ? 'bad' : '' ?>"><?= d.s.totals.missing ?></div><div class="l">ครูที่ยังไม่ส่ง · ร่าง <?= d.s.totals.draft ?> คน</div></td>
-      <td bgcolor="#f5f7fc"><div class="n"><?= d.s.totals.periods ?></div><div class="l">คาบที่รายงานสมบูรณ์</div></td>
-      <td bgcolor="#f5f7fc"><div class="n"><?= d.presentPct ?>%</div><div class="l">นักเรียนเข้าเรียน (<?= d.s.totals.present ?>/<?= d.students ?> คน-คาบ)</div></td>
+      <td class="k-sky" bgcolor="#e0f2fe"><div class="n"><?= d.s.totals.done ?>/<?= d.s.totals.teachers ?></div><div class="l">ครูที่ส่งรายงานแล้ว (<?= d.submitPct ?>%)</div></td>
+      <td class="k-rose" bgcolor="#ffe4e6"><div class="n"><?= d.s.totals.missing ?></div><div class="l">ครูที่ยังไม่ส่ง · ร่าง <?= d.s.totals.draft ?> คน</div></td>
+      <td class="k-mint" bgcolor="#dcfce7"><div class="n"><?= d.s.totals.periods ?></div><div class="l">คาบที่รายงานสมบูรณ์</div></td>
+      <td class="k-lav" bgcolor="#ede9fe"><div class="n"><?= d.presentPct ?>%</div><div class="l">นักเรียนเข้าเรียน (<?= d.s.totals.present ?>/<?= d.students ?> คน-คาบ)</div></td>
     </tr>
   </table>
 
-  <table class="h3"><tr><td>1. สรุปรายกลุ่มสาระการเรียนรู้</td></tr></table>
+  <table class="h3"><tr><td class="num" bgcolor="#3b82f6">1</td><td class="ttl">สรุปรายกลุ่มสาระการเรียนรู้</td></tr></table>
   <table class="grid">
     <tr>
       <th rowspan="2" bgcolor="#1e3a8a">กลุ่มสาระการเรียนรู้</th>
@@ -74,51 +82,51 @@
       <th rowspan="2" style="width:8%" bgcolor="#1e3a8a">% มาเรียน</th>
     </tr>
     <tr>
-      <th class="sub" style="width:6%" bgcolor="#dbe4f5">มีคาบ</th><th class="sub" style="width:6%" bgcolor="#dbe4f5">ส่งแล้ว</th><th class="sub" style="width:6%" bgcolor="#dbe4f5">ร่าง</th><th class="sub" style="width:7%" bgcolor="#dbe4f5">ยังไม่ส่ง</th>
-      <th class="sub" style="width:7%" bgcolor="#dbe4f5">มา</th><th class="sub" style="width:6%" bgcolor="#dbe4f5">ขาด</th><th class="sub" style="width:6%" bgcolor="#dbe4f5">ป่วย</th><th class="sub" style="width:6%" bgcolor="#dbe4f5">กิจ</th>
+      <th class="sub" style="width:6%" bgcolor="#dbeafe">มีคาบ</th><th class="sub" style="width:6%" bgcolor="#dbeafe">ส่งแล้ว</th><th class="sub" style="width:6%" bgcolor="#dbeafe">ร่าง</th><th class="sub" style="width:7%" bgcolor="#dbeafe">ยังไม่ส่ง</th>
+      <th class="sub" style="width:7%" bgcolor="#dbeafe">มา</th><th class="sub" style="width:6%" bgcolor="#dbeafe">ขาด</th><th class="sub" style="width:6%" bgcolor="#dbeafe">ป่วย</th><th class="sub" style="width:6%" bgcolor="#dbeafe">กิจ</th>
     </tr>
-    <? d.s.depts.forEach(function (g, i) { var st = g.present + g.absent + g.sick + g.leave; var bg = i % 2 ? '#f5f7fc' : '#ffffff'; ?>
+    <? d.s.depts.forEach(function (g, i) { var st = g.present + g.absent + g.sick + g.leave; var bg = i % 2 ? '#f8fbff' : '#ffffff'; ?>
     <tr class="<?= i % 2 ? 'z' : '' ?>">
       <td class="l" bgcolor="<?= bg ?>"><?= g.dept ?></td>
       <td bgcolor="<?= bg ?>"><?= g.teachers ?></td><td bgcolor="<?= bg ?>"><?= g.done ?></td><td bgcolor="<?= bg ?>"><?= g.draft ?></td>
       <td class="<?= g.missing ? 'bad' : '' ?>" bgcolor="<?= bg ?>"><?= g.missing ?></td>
       <td bgcolor="<?= bg ?>"><?= g.periods ?></td>
       <td bgcolor="<?= bg ?>"><?= g.present ?></td><td bgcolor="<?= bg ?>"><?= g.absent ?></td><td bgcolor="<?= bg ?>"><?= g.sick ?></td><td bgcolor="<?= bg ?>"><?= g.leave ?></td>
-      <td bgcolor="<?= bg ?>"><?= d.pct(g.present, st) ?></td>
+      <td bgcolor="<?= bg ?>"><b><?= d.pct(g.present, st) ?></b></td>
     </tr>
     <? }); ?>
     <tr class="sum">
-      <td bgcolor="#fbf5e2">รวมทั้งโรงเรียน</td>
-      <td bgcolor="#fbf5e2"><?= d.s.totals.teachers ?></td><td bgcolor="#fbf5e2"><?= d.s.totals.done ?></td><td bgcolor="#fbf5e2"><?= d.s.totals.draft ?></td><td bgcolor="#fbf5e2"><?= d.s.totals.missing ?></td>
-      <td bgcolor="#fbf5e2"><?= d.s.totals.periods ?></td>
-      <td bgcolor="#fbf5e2"><?= d.s.totals.present ?></td><td bgcolor="#fbf5e2"><?= d.s.totals.absent ?></td><td bgcolor="#fbf5e2"><?= d.s.totals.sick ?></td><td bgcolor="#fbf5e2"><?= d.s.totals.leave ?></td>
-      <td bgcolor="#fbf5e2"><?= d.presentPct ?></td>
+      <td bgcolor="#fef9c3">รวมทั้งโรงเรียน</td>
+      <td bgcolor="#fef9c3"><?= d.s.totals.teachers ?></td><td bgcolor="#fef9c3"><?= d.s.totals.done ?></td><td bgcolor="#fef9c3"><?= d.s.totals.draft ?></td><td bgcolor="#fef9c3"><?= d.s.totals.missing ?></td>
+      <td bgcolor="#fef9c3"><?= d.s.totals.periods ?></td>
+      <td bgcolor="#fef9c3"><?= d.s.totals.present ?></td><td bgcolor="#fef9c3"><?= d.s.totals.absent ?></td><td bgcolor="#fef9c3"><?= d.s.totals.sick ?></td><td bgcolor="#fef9c3"><?= d.s.totals.leave ?></td>
+      <td bgcolor="#fef9c3"><?= d.presentPct ?></td>
     </tr>
   </table>
   <div class="note">จำนวนคาบและนักเรียนนับเฉพาะรายงานที่ส่งฉบับสมบูรณ์</div>
 
   <div class="avoid">
-  <table class="h3"><tr><td>2. รูปแบบการจัดการเรียนการสอน</td></tr></table>
+  <table class="h3"><tr><td class="num" bgcolor="#3b82f6">2</td><td class="ttl">รูปแบบการจัดการเรียนการสอน</td></tr></table>
   <table class="grid">
-    <tr><? Object.keys(d.s.modes).forEach(function (m) { ?><th bgcolor="#1e3a8a"><?= m ?></th><? }); ?><th bgcolor="#1e3a8a">คาบทั้งหมด</th></tr>
-    <tr><? Object.keys(d.s.modes).forEach(function (m) { ?><td><?= d.s.modes[m] ?> คาบ (<?= d.pct(d.s.modes[m], d.s.totals.periods) ?>%)</td><? }); ?><td><?= d.s.totals.periods ?> คาบ</td></tr>
+    <tr><? var mc = { 'On Line': ['#dbeafe', '#1e40af'], 'On Hand': ['#dcfce7', '#166534'], 'On Demand': ['#f3e8ff', '#6b21a8'] }; Object.keys(d.s.modes).forEach(function (m) { var c = mc[m] || ['#dbeafe', '#1e3a8a']; ?><th bgcolor="<?= c[0] ?>" style="background:<?= c[0] ?>;color:<?= c[1] ?>;border-color:#cbd5e1"><?= m ?></th><? }); ?><th bgcolor="#1e3a8a">คาบทั้งหมด</th></tr>
+    <tr><? Object.keys(d.s.modes).forEach(function (m) { ?><td><b><?= d.s.modes[m] ?></b> คาบ (<?= d.pct(d.s.modes[m], d.s.totals.periods) ?>%)</td><? }); ?><td><b><?= d.s.totals.periods ?></b> คาบ</td></tr>
   </table>
   <div class="note">1 คาบเลือกได้มากกว่า 1 รูปแบบ · % คิดจากจำนวนคาบทั้งหมด</div>
   </div>
 
-  <table class="h3"><tr><td>3. รายชื่อครูที่ยังไม่ส่ง / ส่งไม่ครบ</td></tr></table>
+  <table class="h3"><tr><td class="num" bgcolor="#3b82f6">3</td><td class="ttl">รายชื่อครูที่ยังไม่ส่ง / ส่งไม่ครบ</td></tr></table>
   <? if (!d.s.missing.length && !d.s.drafts.length) { ?>
-    <div>ครูทุกคนที่มีคาบสอนส่งรายงานครบแล้ว</div>
+    <div style="color:#15803d;font-weight:700">ครูทุกคนที่มีคาบสอนส่งรายงานครบแล้ว</div>
   <? } else { ?>
   <table class="cols"><tr>
-    <td>
+    <td class="miss" bgcolor="#fff1f2">
       <b class="bad">ยังไม่ส่ง (<?= d.s.missing.length ?> คน)</b>
       <ol style="margin:3px 0 0 18px; padding:0;">
       <? d.s.missing.forEach(function (m) { ?><li><?= m.name ?> <span style="color:#64748b">· <?= m.dept ?> · <?= m.total ?> คาบ</span></li><? }); ?>
       </ol>
     </td>
-    <td>
-      <b style="color:#92400e">กรอกค้าง/ร่าง (<?= d.s.drafts.length ?> คน)</b>
+    <td class="draft" bgcolor="#fff7ed">
+      <b style="color:#c2410c">กรอกค้าง/ร่าง (<?= d.s.drafts.length ?> คน)</b>
       <ol style="margin:3px 0 0 18px; padding:0;">
       <? d.s.drafts.forEach(function (m) { ?><li><?= m.name ?> <span style="color:#64748b">· <?= m.dept ?> · <?= m.saved ?>/<?= m.total ?> คาบ</span></li><? }); ?>
       </ol>
@@ -128,12 +136,12 @@
 
   <table class="sign">
     <tr>
-      <td>
+      <td bgcolor="#f8fbff">
         <div class="line">ลงชื่อ ......................................................</div>
         <div>( ...................................................... )</div>
         <div class="role">หัวหน้างานวิชาการ / ผู้สรุปรายงาน</div>
       </td>
-      <td>
+      <td bgcolor="#f8fbff">
         <div class="line">ลงชื่อ ......................................................</div>
         <div>( ...................................................... )</div>
         <div class="role">ผู้อำนวยการ<?= d.school ?></div>
@@ -141,6 +149,7 @@
     </tr>
   </table>
 
+  <table class="stripe" style="margin-top:12px"><tr><td bgcolor="#60a5fa"></td><td bgcolor="#34d399"></td><td bgcolor="#fbbf24"></td><td bgcolor="#fb923c"></td><td bgcolor="#a78bfa"></td></tr></table>
   <div class="foot">พิมพ์จากระบบรายงานการจัดการเรียนการสอนออนไลน์ · <?= d.generatedAt ?></div>
 </body>
 </html>
