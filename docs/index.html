@@ -32,7 +32,7 @@
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <link rel="stylesheet" href="assets/style.css?v=547801962c">
+  <link rel="stylesheet" href="assets/style.css?v=96eee6884e">
 </head>
 <body class="font-sans min-h-screen">
 
@@ -134,6 +134,14 @@
           </div>
 
           <div id="on-periods" class="grid lg:grid-cols-2 gap-4"></div>
+
+          <div id="on-saveall-wrap" class="saveall-bar hidden">
+            <div class="text-sm">
+              <div class="font-bold text-brand-900">กรอกครบทุกคาบแล้ว? บันทึกครั้งเดียวได้เลย</div>
+              <div id="on-saveall-hint" class="text-slate-600"></div>
+            </div>
+            <button id="on-saveall" type="button" class="btn-save text-base px-6 py-3">💾 บันทึกทุกคาบ</button>
+          </div>
 
           <div id="on-submit-wrap" class="card p-5 sm:p-6 text-center">
             <p id="on-submit-hint" class="text-sm mb-3"></p>
@@ -881,7 +889,7 @@ function admBind() {
     </div>
   </div>
 
-  <script src="config.js?v=38fa63caf2"></script>
-  <script src="assets/app.js?v=38fa63caf2"></script>
+  <script src="config.js?v=6d3978c83d"></script>
+  <script src="assets/app.js?v=6d3978c83d"></script>
 </body>
 </html>

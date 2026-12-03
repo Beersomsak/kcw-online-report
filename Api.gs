@@ -15,7 +15,7 @@ const API_ALLOW = [
   'getInitData', 'getReportList', 'getTrackingData',
   // ยืนยันตัวตนครู
   'getTeacherAuthStatus', 'setTeacherPin', 'verifyTeacherPin',
-  'getOnlineReportData', 'saveOnlinePeriod', 'submitOnlineReport',
+  'getOnlineReportData', 'saveOnlinePeriod', 'saveOnlineAll', 'submitOnlineReport',
   // ผู้ดูแลระบบ (ตรวจ token admin ภายในทุกฟังก์ชัน)
   'adminGetStatus', 'adminLogin', 'adminGetData', 'adminUnlockOnline',
   'adminResetPin', 'adminSaveHolidays', 'adminGetDailySummary', 'adminGenerateDailyPdf',

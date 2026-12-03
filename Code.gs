@@ -279,46 +279,90 @@ function buildOnlineReportData_(dateStr, fullName) {
  */
 function saveOnlinePeriod(payload) {
   const p = payload || {};
+  const res = saveOnlinePeriods_(p, [p]);
+  return {
+    images: res.periods[0].images,
+    savedCount: res.savedCount,
+    total: res.total,
+    updatedAt: res.updatedAt
+  };
+}
+
+/**
+ * v1.13 บันทึกทุกคาบในครั้งเดียว (ครูที่กรอกรอบเดียวหลังสอนครบทุกคาบ)
+ * payload: {date, dept, fullName, token, periods:[{period, present, absent, sick, leave, modes, keepImages, newImages}]}
+ * ทั้งชุดสำเร็จหรือไม่บันทึกเลย (ตรวจครบก่อน → อัปโหลดรูปพร้อมกัน → เขียนชีตใน Lock ครั้งเดียว)
+ */
+function saveOnlineAll(payload) {
+  const p = payload || {};
+  const list = Array.isArray(p.periods) ? p.periods : [];
+  if (!list.length) throw new Error('ไม่มีคาบที่ต้องบันทึก');
+  if (list.length > 20) throw new Error('จำนวนคาบมากเกินไป');
+  return saveOnlinePeriods_(p, list);
+}
+
+/** แกนกลางการบันทึก 1..n คาบ */
+function saveOnlinePeriods_(p, list) {
   requireAuth_(p.fullName, p.token);
   assertCanReport_(p.date, p.fullName);
   const fullName = clean_(p.fullName);
-  const period = clean_(p.period);
-  if (!fullName || !period) throw new Error('ข้อมูลครูหรือคาบไม่ครบ');
-
-  const counts = {
-    present: toCount_(p.present, 'เข้าเรียน'),
-    absent: toCount_(p.absent, 'ขาดเรียน'),
-    sick: toCount_(p.sick, 'ลาป่วย'),
-    leave: toCount_(p.leave, 'ลากิจ')
-  };
-  const modes = normalizeModes_(p.modes || p.mode);
-  if (!modes.length) throw new Error('กรุณาเลือกรูปแบบการจัดการเรียนการสอนอย่างน้อย 1 แบบ');
+  if (!fullName) throw new Error('ข้อมูลครูไม่ครบ');
 
   const dayName = thaiDayName_(p.date);
   const dayTT = getTimetableFor_(fullName, dayName);
-  const tt = dayTT.filter(function (t) { return t.period === period; })[0];
-  if (!tt) throw new Error('ไม่พบคาบที่ ' + period + ' ในตารางสอนวัน' + dayName);
+  const seen = {};
 
-  const keep = Array.isArray(p.keepImages) ? p.keepImages.map(String) : [];
-  const newImages = Array.isArray(p.newImages) ? p.newImages : [];
-  const totalImages = keep.length + newImages.length;
-  if (totalImages < ONLINE_MIN_IMAGES || totalImages > ONLINE_MAX_IMAGES) {
-    throw new Error('ต้องมีรูปภาพ ' + ONLINE_MIN_IMAGES + '–' + ONLINE_MAX_IMAGES + ' รูป (ปัจจุบัน ' + totalImages + ' รูป)');
-  }
+  // 1) ตรวจข้อมูลทุกคาบก่อน (ผิดคาบไหน แจ้งคาบนั้น ยังไม่อัปโหลดอะไร)
+  const items = list.map(function (x) {
+    x = x || {};
+    const period = clean_(x.period);
+    if (!period) throw new Error('ข้อมูลคาบไม่ครบ');
+    if (seen[period]) throw new Error('คาบที่ ' + period + ' ซ้ำกัน');
+    seen[period] = true;
+    const pre = list.length > 1 ? 'คาบที่ ' + period + ': ' : '';
+    try {
+      const counts = {
+        present: toCount_(x.present, 'เข้าเรียน'),
+        absent: toCount_(x.absent, 'ขาดเรียน'),
+        sick: toCount_(x.sick, 'ลาป่วย'),
+        leave: toCount_(x.leave, 'ลากิจ')
+      };
+      const modes = normalizeModes_(x.modes || x.mode);
+      if (!modes.length) throw new Error('กรุณาเลือกรูปแบบการจัดการเรียนการสอนอย่างน้อย 1 แบบ');
+      const tt = dayTT.filter(function (t) { return t.period === period; })[0];
+      if (!tt) throw new Error('ไม่พบคาบที่ ' + period + ' ในตารางสอนวัน' + dayName);
+      const keep = Array.isArray(x.keepImages) ? x.keepImages.map(String) : [];
+      const newImages = Array.isArray(x.newImages) ? x.newImages : [];
+      const totalImages = keep.length + newImages.length;
+      if (totalImages < ONLINE_MIN_IMAGES || totalImages > ONLINE_MAX_IMAGES) {
+        throw new Error('ต้องมีรูปภาพ ' + ONLINE_MIN_IMAGES + '–' + ONLINE_MAX_IMAGES + ' รูป (ปัจจุบัน ' + totalImages + ' รูป)');
+      }
+      return { period: period, counts: counts, modes: modes, tt: tt, keep: keep, newImages: newImages };
+    } catch (e) {
+      throw new Error(pre + String(e.message || e).replace(/^Error:\s*/, ''));
+    }
+  });
 
-  // อัปโหลดรูปใหม่ (นอก Lock เพื่อไม่บล็อกผู้ใช้อื่นนาน)
+  // 2) อัปโหลดรูปใหม่ทุกคาบพร้อมกัน (นอก Lock เพื่อไม่บล็อกผู้ใช้อื่น)
   const folder = getFolderPath_(['Images', 'Online', p.date]);
   const stamp = Utilities.formatDate(new Date(), TZ, 'HHmmss');
-  const uploaded = newImages.map(function (b64, i) {
-    return uploadImage_(b64, folder, safeName_(fullName) + '_P' + period + '_' + stamp + '_' + (i + 1) + '.jpg');
+  const jobs = [];
+  items.forEach(function (it, k) {
+    it.newImages.forEach(function (b64, i) {
+      jobs.push({ item: k, b64: b64, name: safeName_(fullName) + '_P' + it.period + '_' + stamp + '_' + (i + 1) + '.jpg' });
+    });
   });
+  const urls = uploadImagesFast_(jobs, folder);
+  items.forEach(function (it) { it.uploaded = []; });
+  jobs.forEach(function (j, n) { items[j.item].uploaded.push(urls[n]); });
 
   const department = getTeacherDept_(fullName) || clean_(p.dept);
   const reportId = makeOnlineReportId_(p.date, fullName);
   let removed = [];
-  let finalUrls = [];
-  let savedPeriods = {};
+  const savedPeriods = {};
+  const ts = nowStr_();
 
+  // 3) เขียนชีตใน Lock ครั้งเดียว
   try {
     withLock_(function () {
       const sh = getSheet_(SHEET.ONLINE);
@@ -328,53 +372,58 @@ function saveOnlinePeriod(payload) {
       if (rows.some(function (r) { return clean_(r.Report_Status) === 'COMPLETED'; })) {
         throw new Error('รายงานวันนี้ถูกส่งฉบับสมบูรณ์แล้ว ไม่สามารถแก้ไขได้');
       }
-      const existing = rows.filter(function (r) { return clean_(r.Period) === period; })[0];
-      const oldUrls = existing ? parseUrlList_(existing.Image_URLs) : [];
-      const keptValid = keep.filter(function (u) { return oldUrls.indexOf(u) > -1; });
-      finalUrls = keptValid.concat(uploaded);
-      if (finalUrls.length < ONLINE_MIN_IMAGES || finalUrls.length > ONLINE_MAX_IMAGES) {
-        throw new Error('จำนวนรูปภาพไม่ถูกต้อง กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง');
-      }
-      removed = oldUrls.filter(function (u) { return finalUrls.indexOf(u) === -1; });
-
-      const record = {
-        Report_ID: reportId,
-        Report_Date: p.date,
-        Department: department,
-        Full_Name: fullName,
-        Period: period,
-        Subject_Code: tt.subjectCode,
-        Subject_Name: tt.subjectName,
-        Class_Room: tt.classRoom,
-        Present_Count: counts.present,
-        Absent_Count: counts.absent,
-        Sick_Count: counts.sick,
-        Leave_Count: counts.leave,
-        Teaching_Mode: modes.join(', '),
-        Image_URLs: JSON.stringify(finalUrls),
-        Period_Status: 'SAVED_DRAFT',
-        Report_Status: 'DRAFT',
-        PDF_URL: '',
-        Updated_At: nowStr_()
-      };
-      writeRecord_(sh, existing ? existing._row : null, record);
+      const updates = [], appends = [];
+      items.forEach(function (it) {
+        const existing = rows.filter(function (r) { return clean_(r.Period) === it.period; })[0];
+        const oldUrls = existing ? parseUrlList_(existing.Image_URLs) : [];
+        const keptValid = it.keep.filter(function (u) { return oldUrls.indexOf(u) > -1; });
+        it.finalUrls = keptValid.concat(it.uploaded);
+        if (it.finalUrls.length < ONLINE_MIN_IMAGES || it.finalUrls.length > ONLINE_MAX_IMAGES) {
+          throw new Error('คาบที่ ' + it.period + ': จำนวนรูปภาพไม่ถูกต้อง กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง');
+        }
+        removed = removed.concat(oldUrls.filter(function (u) { return it.finalUrls.indexOf(u) === -1; }));
+        const record = {
+          Report_ID: reportId,
+          Report_Date: p.date,
+          Department: department,
+          Full_Name: fullName,
+          Period: it.period,
+          Subject_Code: it.tt.subjectCode,
+          Subject_Name: it.tt.subjectName,
+          Class_Room: it.tt.classRoom,
+          Present_Count: it.counts.present,
+          Absent_Count: it.counts.absent,
+          Sick_Count: it.counts.sick,
+          Leave_Count: it.counts.leave,
+          Teaching_Mode: it.modes.join(', '),
+          Image_URLs: JSON.stringify(it.finalUrls),
+          Period_Status: 'SAVED_DRAFT',
+          Report_Status: 'DRAFT',
+          PDF_URL: '',
+          Updated_At: ts
+        };
+        if (existing) updates.push({ row: existing._row, record: record });
+        else appends.push(record);
+      });
+      updates.forEach(function (u) { writeRecord_(sh, u.row, u.record); });
+      appendRecords_(sh, appends);
       rows.forEach(function (r) {
         if (['SAVED_DRAFT', 'COMPLETED'].indexOf(clean_(r.Period_Status)) > -1) savedPeriods[clean_(r.Period)] = true;
       });
-      savedPeriods[period] = true;
+      items.forEach(function (it) { savedPeriods[it.period] = true; });
     });
   } catch (err) {
-    trashUrls_(uploaded);
+    trashUrls_([].concat.apply([], items.map(function (it) { return it.uploaded; })));
     throw err;
   }
 
   trashUrls_(removed);
   // นับจากข้อมูลที่อ่านไว้แล้วใน Lock (ไม่ต้องอ่านชีตซ้ำ → เร็วขึ้น)
   return {
-    images: finalUrls,
+    periods: items.map(function (it) { return { period: it.period, images: it.finalUrls }; }),
     savedCount: dayTT.filter(function (x) { return savedPeriods[x.period]; }).length,
     total: dayTT.length,
-    updatedAt: nowStr_()
+    updatedAt: ts
   };
 }
 
@@ -400,13 +449,9 @@ function submitOnlineReport(dateStr, fullName, token) {
     const rows = readObjects_(SHEET.ONLINE).filter(function (r) {
       return clean_(r.Report_Date) === dateStr && sameName_(r.Full_Name, data.fullName);
     });
-    const ts = nowStr_();
-    rows.forEach(function (r) {
-      r.Period_Status = 'COMPLETED';
-      r.Report_Status = 'COMPLETED';
-      r.PDF_URL = pdfUrl;
-      r.Updated_At = ts;
-      writeRecord_(sh, r._row, r);
+    // v1.13 เขียนทีละคอลัมน์ (4 ครั้ง) แทนทีละแถว
+    patchRows_(sh, rows.map(function (r) { return r._row; }), {
+      Period_Status: 'COMPLETED', Report_Status: 'COMPLETED', PDF_URL: pdfUrl, Updated_At: nowStr_()
     });
   });
 
@@ -740,6 +785,44 @@ function writeRecord_(sh, rowIndex, record) {
   if (sh.getName() === SHEET.TIMETABLE) clearTimetableCache_();
 }
 
+/** v1.13 ต่อท้ายหลาย record ในครั้งเดียว (1 setValues แทนทีละแถว → เร็วกว่ามากเมื่อบันทึกหลายคาบ) */
+function appendRecords_(sh, records) {
+  if (!records || !records.length) return;
+  const lastCol = sh.getLastColumn();
+  const headers = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  const start = sh.getLastRow() + 1;
+  const need = start + records.length - 1;
+  if (need > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), Math.max(200, need - sh.getMaxRows()));
+  const textCols = TEXT_COLUMNS[sh.getName()] || [];
+  const range = sh.getRange(start, 1, records.length, lastCol);
+  const formats = range.getNumberFormats().map(function (row) {
+    return row.map(function (f, i) { return textCols.indexOf(headers[i]) > -1 ? '@' : f; });
+  });
+  const values = records.map(function (rec) {
+    return headers.map(function (h) { return Object.prototype.hasOwnProperty.call(rec, h) ? rec[h] : ''; });
+  });
+  range.setNumberFormats(formats).setValues(values);
+  clearReadMemo_(sh.getName());
+  if (sh.getName() === SHEET.TIMETABLE) clearTimetableCache_();
+}
+
+/** v1.13 ใส่ค่าเดียวกันให้หลายแถว: อ่าน/เขียนช่วงแถวที่เกี่ยวข้องทีละคอลัมน์ */
+function patchRows_(sh, rowNums, patch) {
+  if (!rowNums || !rowNums.length) return;
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  const top = Math.min.apply(null, rowNums), bottom = Math.max.apply(null, rowNums);
+  const n = bottom - top + 1;
+  Object.keys(patch).forEach(function (h) {
+    const c = headers.indexOf(h);
+    if (c < 0) return;
+    const range = sh.getRange(top, c + 1, n, 1);
+    const vals = range.getValues();
+    rowNums.forEach(function (r) { vals[r - top][0] = patch[h]; });
+    range.setValues(vals);
+  });
+  clearReadMemo_(sh.getName());
+}
+
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('ระบบกำลังมีผู้ใช้งานจำนวนมาก กรุณาลองใหม่อีกครั้ง');
@@ -853,16 +936,89 @@ function getFolderPath_(parts) {
   return folder;
 }
 
-function uploadImage_(base64, folder, fileName) {
+function decodeImage_(base64) {
   const raw = String(base64 || '');
   const m = raw.match(/^data:([^;]+);base64,(.*)$/);
   const mime = m ? m[1] : 'image/jpeg';
   if (!/^image\//.test(mime)) throw new Error('ไฟล์ต้องเป็นรูปภาพเท่านั้น');
   const bytes = Utilities.base64Decode(m ? m[2] : raw);
   if (bytes.length > 8 * 1024 * 1024) throw new Error('ไฟล์รูปใหญ่เกินไป');
-  const file = folder.createFile(Utilities.newBlob(bytes, mime, fileName));
+  return { mime: mime, bytes: bytes };
+}
+
+function uploadImage_(base64, folder, fileName) {
+  const img = decodeImage_(base64);
+  const file = folder.createFile(Utilities.newBlob(img.bytes, img.mime, fileName));
   // ไม่ต้อง setSharing รายไฟล์: โฟลเดอร์แม่แชร์ "ทุกคนที่มีลิงก์" แล้ว (getFolderPath_)
   return imageUrl_(file.getId());
+}
+
+/**
+ * v1.13 อัปโหลดหลายรูปพร้อมกัน ผ่าน Drive REST API + UrlFetchApp.fetchAll (ขนานกัน แทนทีละไฟล์)
+ * รูปที่อัปโหลดแบบขนานไม่สำเร็จ → ใช้ DriveApp ทีละไฟล์แทน (ผลลัพธ์เหมือนเดิมเสมอ)
+ * jobs: [{b64, name}] → คืน URL ตามลำดับเดิม
+ */
+const FAST_DRIVE_OFF_KEY = 'FAST_DRIVE_OFF';
+
+function fastDriveToken_() {
+  try {
+    if (CacheService.getScriptCache().get(FAST_DRIVE_OFF_KEY)) return '';
+    if (typeof UrlFetchApp.fetchAll !== 'function' || typeof ScriptApp.getOAuthToken !== 'function') return '';
+    return ScriptApp.getOAuthToken() || '';
+  } catch (e) { return ''; }
+}
+
+function fastDriveFailed_(code) {
+  // ไม่มีสิทธิ์/ปิด API → ปิดโหมดขนาน 6 ชม. (ไม่ต้องลองซ้ำทุกครั้ง)
+  if (code === 401 || code === 403) {
+    try { CacheService.getScriptCache().put(FAST_DRIVE_OFF_KEY, '1', 21600); } catch (e) { /* ignore */ }
+  }
+}
+
+function uploadImagesFast_(jobs, folder) {
+  if (!jobs.length) return [];
+  const imgs = jobs.map(function (j) { return decodeImage_(j.b64); });
+  const urls = jobs.map(function () { return ''; });
+  const token = jobs.length > 1 ? fastDriveToken_() : '';
+  if (token) {
+    try {
+      const folderId = folder.getId();
+      const reqs = jobs.map(function (j, i) {
+        const boundary = 'kcw' + Utilities.getUuid().replace(/-/g, '');
+        const meta = JSON.stringify({ name: j.name, parents: [folderId], mimeType: imgs[i].mime });
+        const head = Utilities.newBlob('--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta +
+          '\r\n--' + boundary + '\r\nContent-Type: ' + imgs[i].mime + '\r\n\r\n').getBytes();
+        const tail = Utilities.newBlob('\r\n--' + boundary + '--\r\n').getBytes();
+        return {
+          url: 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id',
+          method: 'post',
+          contentType: 'multipart/related; boundary=' + boundary,
+          payload: head.concat(imgs[i].bytes, tail),
+          headers: { Authorization: 'Bearer ' + token },
+          muteHttpExceptions: true
+        };
+      });
+      UrlFetchApp.fetchAll(reqs).forEach(function (res, i) {
+        const code = res.getResponseCode();
+        if (code === 200) {
+          try { const id = JSON.parse(res.getContentText()).id; if (id) urls[i] = imageUrl_(id); } catch (e) { /* fallback */ }
+        } else {
+          fastDriveFailed_(code);
+        }
+      });
+    } catch (e) {
+      Logger.log('uploadImagesFast_ fallback: ' + e);
+    }
+  }
+  try {
+    urls.forEach(function (u, i) {
+      if (!u) urls[i] = imageUrl_(folder.createFile(Utilities.newBlob(imgs[i].bytes, imgs[i].mime, jobs[i].name)).getId());
+    });
+  } catch (e) {
+    trashUrls_(urls.filter(String));
+    throw e;
+  }
+  return urls;
 }
 
 function shareAnyone_(file) {
@@ -875,9 +1031,27 @@ function shareAnyone_(file) {
 }
 
 function trashUrls_(urls) {
-  (urls || []).forEach(function (u) {
-    const id = extractDriveId_(u);
-    if (!id) return;
+  const ids = (urls || []).map(extractDriveId_).filter(String);
+  if (!ids.length) return;
+  const token = ids.length > 1 ? fastDriveToken_() : '';
+  let left = ids;
+  if (token) {
+    try {
+      const res = UrlFetchApp.fetchAll(ids.map(function (id) {
+        return {
+          url: 'https://www.googleapis.com/drive/v3/files/' + id + '?supportsAllDrives=true&fields=id',
+          method: 'patch', contentType: 'application/json', payload: JSON.stringify({ trashed: true }),
+          headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true
+        };
+      }));
+      left = ids.filter(function (id, i) {
+        const code = res[i].getResponseCode();
+        if (code !== 200) fastDriveFailed_(code);
+        return code !== 200;
+      });
+    } catch (e) { left = ids; }
+  }
+  left.forEach(function (id) {
     try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { /* ignore */ }
   });
 }

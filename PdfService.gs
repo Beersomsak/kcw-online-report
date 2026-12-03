@@ -10,6 +10,9 @@ const FONT_SOURCES = {
 /** สร้าง PDF รายงานการสอนออนไลน์ (data มาจาก getOnlineReportData) → คืน Drive File */
 function createOnlinePdf_(data) {
   const totals = { present: 0, absent: 0, sick: 0, leave: 0, all: 0 };
+  // v1.13 โหลดรูปทุกคาบพร้อมกัน (ขนาน) แทนทีละรูป → สร้าง PDF เร็วขึ้น
+  const allUrls = [].concat.apply([], data.periods.map(function (p) { return p.images || []; }));
+  const uriOf = imagesDataUris_(allUrls);
   const periods = data.periods.map(function (p) {
     const c = {
       present: Number(p.present) || 0, absent: Number(p.absent) || 0,
@@ -24,7 +27,7 @@ function createOnlinePdf_(data) {
         const c = { 'On Line': ['#1e40af', '#dbeafe', '#93c5fd'], 'On Hand': ['#166534', '#dcfce7', '#86efac'], 'On Demand': ['#6b21a8', '#f3e8ff', '#d8b4fe'] }[m] || ['#1e40af', '#dbeafe', '#93c5fd'];
         return { name: m, color: c[0], bg: c[1], line: c[2] };
       }),
-      images: p.images.map(imageDataUri_).filter(String)
+      images: p.images.map(function (u) { return uriOf[u] || ''; }).filter(String)
     };
   });
 
@@ -95,6 +98,39 @@ function imageDataUri_(url) {
     Logger.log('imageDataUri_ error ' + id + ': ' + e);
     return '';
   }
+}
+
+/** v1.13 หลายรูป → {url: dataUri} โหลดขนานผ่าน Drive REST (fetchAll) · ไม่สำเร็จ → imageDataUri_ ทีละรูป */
+function imagesDataUris_(urls) {
+  const out = {};
+  const list = (urls || []).filter(function (u, i, a) { return u && a.indexOf(u) === i; });
+  const token = list.length > 1 ? fastDriveToken_() : '';
+  if (token) {
+    try {
+      const ids = list.map(extractDriveId_);
+      const idx = [];
+      const reqs = [];
+      ids.forEach(function (id, i) {
+        if (!id) return;
+        idx.push(i);
+        reqs.push({
+          url: 'https://www.googleapis.com/drive/v3/files/' + id + '?alt=media&supportsAllDrives=true',
+          headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true
+        });
+      });
+      UrlFetchApp.fetchAll(reqs).forEach(function (res, k) {
+        const code = res.getResponseCode();
+        if (code !== 200) { fastDriveFailed_(code); return; }
+        const blob = res.getBlob();
+        const type = String(res.getHeaders()['Content-Type'] || blob.getContentType() || 'image/jpeg').split(';')[0];
+        out[list[idx[k]]] = 'data:' + (/^image\//.test(type) ? type : 'image/jpeg') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+      });
+    } catch (e) {
+      Logger.log('imagesDataUris_ fallback: ' + e);
+    }
+  }
+  list.forEach(function (u) { if (!out[u]) out[u] = imageDataUri_(u); });
+  return out;
 }
 
 /**

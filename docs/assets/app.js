@@ -210,11 +210,26 @@ async function logout() {
 }
 
 function pinField(id, placeholder) {
-  return `<input id="${id}" type="password" inputmode="numeric" autocomplete="off" maxlength="6" class="swal2-input pin-input" placeholder="${placeholder}">`;
+  return `<div class="pin-wrap">
+      <input id="${id}" type="password" inputmode="numeric" autocomplete="off" maxlength="6" class="swal2-input pin-input" placeholder="${placeholder}">
+      <button type="button" class="pin-eye" data-eye="${id}" title="แสดงรหัส" aria-label="แสดงรหัส" aria-pressed="false">👁</button>
+    </div>`;
 }
 function bindPinInputs(lastId) {
   $$('.pin-input').forEach(i => i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, '').slice(0, 6); }));
   $('#' + lastId).addEventListener('keydown', e => { if (e.key === 'Enter') Swal.clickConfirm(); });
+  // ปุ่มตา: กดเพื่อดูรหัสที่พิมพ์ (กันพิมพ์เลขผิด) · กดอีกครั้งซ่อน
+  $$('.pin-eye').forEach(b => b.addEventListener('click', () => {
+    const inp = $('#' + b.dataset.eye);
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    b.textContent = show ? '🙈' : '👁';
+    b.title = show ? 'ซ่อนรหัส' : 'แสดงรหัส';
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-pressed', String(show));
+    b.classList.toggle('on', show);
+    inp.focus();
+  }));
 }
 
 async function promptSetPin(name) {
@@ -418,6 +433,7 @@ function initOnlineForm() {
   });
   $('#on-teacher').addEventListener('change', () => { fillOnlineDates(); tryLoadOnline(); });
   $('#on-submit').addEventListener('click', submitOnline);
+  $('#on-saveall').addEventListener('click', saveAll);
 
   // event delegation ของการ์ดคาบ
   const box = $('#on-periods');
@@ -654,13 +670,22 @@ function updateProgress() {
     $('#on-submit-wrap').classList.remove('hidden');
   }
 
+  // แถบ "บันทึกทุกคาบ" (ติดล่างจอ) — แสดงเมื่อยังไม่ส่ง
+  const dirty = d.periods.filter(p => p.dirty).length;
+  $('#on-saveall-wrap').classList.toggle('hidden', locked || !total);
+  $('#on-saveall').disabled = !dirty;
+  $('#on-saveall').textContent = dirty ? `💾 บันทึกทุกคาบ (${dirty} คาบ)` : '💾 บันทึกทุกคาบ';
+  $('#on-saveall-hint').textContent = dirty
+    ? `มี ${dirty} คาบที่กรอก/แก้ไขแล้วยังไม่บันทึก · กดครั้งเดียวบันทึกทั้งหมด`
+    : (saved === total ? 'บันทึกครบทุกคาบแล้ว' : 'กรอกข้อมูลทุกคาบด้านบน แล้วกดปุ่มนี้ครั้งเดียว');
+
   const btn = $('#on-submit');
   const ready = total > 0 && saved === total && !hasUnsaved();
   btn.disabled = !ready;
   btn.textContent = locked ? '📄 สร้างไฟล์ PDF อีกครั้ง' : '✅ ยืนยันส่งรายงานฉบับสมบูรณ์';
   $('#on-submit-hint').textContent = ready
     ? 'บันทึกครบทุกคาบแล้ว กดยืนยันเพื่อส่งรายงานและสร้างไฟล์ PDF'
-    : `⚠ ต้องบันทึกให้ครบทุกคาบก่อน (เหลืออีก ${total - saved} คาบ) จึงจะกดยืนยันส่งได้`;
+    : `⚠ ต้องบันทึกให้ครบทุกคาบก่อน (เหลืออีก ${total - saved} คาบ) · กด "💾 บันทึกทุกคาบ" แล้วจึงยืนยันส่งได้`;
   $('#on-submit-hint').className = 'text-sm mb-3 font-semibold ' + (ready ? 'text-teal-700' : 'text-amber-700');
 }
 
@@ -680,6 +705,65 @@ function validatePeriod(idx) {
   return errs;
 }
 
+function periodPayload(p) {
+  return {
+    period: p.period,
+    present: p.present, absent: p.absent, sick: p.sick, leave: p.leave,
+    modes: p.modes,
+    keepImages: p.images.filter(i => i.kind === 'existing').map(i => i.src),
+    newImages: p.images.filter(i => i.kind === 'new').map(i => i.src)
+  };
+}
+
+/** v1.13 บันทึกทุกคาบที่กรอก/แก้ไข ในครั้งเดียว (1 คำขอ · รูปอัปโหลดพร้อมกันที่ server) */
+async function saveAll() {
+  const d = S.online;
+  if (!d || isLocked()) return;
+  const idxs = d.periods.map((p, i) => (p.dirty ? i : -1)).filter(i => i > -1);
+  if (!idxs.length) return toast.fire({ icon: 'info', title: 'ไม่มีข้อมูลใหม่ที่ต้องบันทึก' });
+  const bad = idxs.map(i => ({ i, errs: validatePeriod(i) })).filter(x => x.errs.length);
+  if (bad.length) {
+    await alertWarn(`<div class="text-left">กรอกยังไม่ครบ ${bad.length} คาบ:${bad.map(b =>
+      `<div class="mt-2 font-bold">คาบที่ ${esc(d.periods[b.i].period)}</div><ul class="list-disc pl-6">${b.errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+      <div class="mt-3 text-xs text-slate-500">ยังไม่มีคาบไหนถูกบันทึก · แก้ให้ครบแล้วกด "บันทึกทุกคาบ" อีกครั้ง</div></div>`);
+    $('#pcard-' + bad[0].i).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  const nImg = idxs.reduce((s, i) => s + d.periods[i].images.filter(x => x.kind === 'new').length, 0);
+  try {
+    const res = await apiAuthed(d.fullName, `กำลังบันทึก ${idxs.length} คาบ${nImg ? ` และอัปโหลดรูป ${nImg} รูป` : ''}...`, 'saveOnlineAll',
+      t => [{ date: d.date, dept: $('#on-dept').value, fullName: d.fullName, token: t, periods: idxs.map(i => periodPayload(d.periods[i])) }]);
+    res.periods.forEach(r => {
+      const idx = d.periods.findIndex(p => String(p.period) === String(r.period));
+      if (idx < 0) return;
+      const p = d.periods[idx];
+      p.images = r.images.map(u => ({ kind: 'existing', src: u }));
+      p.saved = true;
+      p.dirty = false;
+      renderPeriodImages(idx);
+      updateCardStatus(idx);
+    });
+    d.reportStatus = 'DRAFT';
+    updateProgress();
+    S.reportsLoaded = false;
+    const allDone = d.periods.every(x => x.saved && !x.dirty);
+    if (!allDone) {
+      toast.fire({ icon: 'success', title: `บันทึก ${res.periods.length} คาบแล้ว (${res.savedCount}/${res.total})` });
+      return;
+    }
+    const c = await Swal.fire({
+      icon: 'success', title: `บันทึกครบทุกคาบแล้ว (${res.total} คาบ)`,
+      html: `ส่งรายงานฉบับสมบูรณ์และสร้าง PDF เลยหรือไม่?<br><span class="text-sm text-red-600">หลังส่งแล้วจะแก้ไขข้อมูลไม่ได้</span>`,
+      showCancelButton: true, confirmButtonText: '✅ ส่งรายงานเลย', cancelButtonText: 'ไว้ตรวจก่อน',
+      confirmButtonColor: '#059669', reverseButtons: true
+    });
+    if (c.isConfirmed) submitOnline(true);
+    else $('#on-submit-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    alertError(e, 'บันทึกไม่สำเร็จ');
+  }
+}
+
 async function savePeriod(idx) {
   const d = S.online;
   const p = d.periods[idx];
@@ -687,16 +771,7 @@ async function savePeriod(idx) {
   if (errs.length) {
     return alertWarn(`<div class="text-left">คาบที่ ${esc(p.period)} กรุณากรอก:<ul class="list-disc pl-6 mt-2">${errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`);
   }
-  const payload = {
-    date: d.date,
-    dept: $('#on-dept').value,
-    fullName: d.fullName,
-    period: p.period,
-    present: p.present, absent: p.absent, sick: p.sick, leave: p.leave,
-    modes: p.modes,
-    keepImages: p.images.filter(i => i.kind === 'existing').map(i => i.src),
-    newImages: p.images.filter(i => i.kind === 'new').map(i => i.src)
-  };
+  const payload = Object.assign({ date: d.date, dept: $('#on-dept').value, fullName: d.fullName }, periodPayload(p));
   try {
     const res = await apiAuthed(d.fullName, `กำลังอัปโหลดรูปและบันทึกคาบที่ ${p.period}...`, 'saveOnlinePeriod',
       t => [Object.assign({}, payload, { token: t })]);
@@ -722,11 +797,11 @@ async function savePeriod(idx) {
   }
 }
 
-async function submitOnline() {
+async function submitOnline(confirmed) {
   const d = S.online;
   if (!d) return;
-  if (hasUnsaved()) return alertWarn('มีคาบที่แก้ไขแต่ยังไม่ได้บันทึก กรุณากด "บันทึกคาบนี้ไว้ก่อน" ให้ครบ');
-  const ok = await Swal.fire({
+  if (hasUnsaved()) return alertWarn('มีคาบที่แก้ไขแต่ยังไม่ได้บันทึก กรุณากด "💾 บันทึกทุกคาบ" ก่อน');
+  const ok = confirmed === true ? { isConfirmed: true } : await Swal.fire({
     icon: 'question',
     title: 'ยืนยันส่งรายงานฉบับสมบูรณ์?',
     html: `${esc(d.fullName)}<br>${esc(d.dateLabel)} · ${d.periods.length} คาบ<br><span class="text-sm text-red-600">หลังยืนยันแล้วจะไม่สามารถแก้ไขข้อมูลได้</span>`,
