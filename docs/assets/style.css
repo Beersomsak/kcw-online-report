@@ -228,6 +228,14 @@
   .faq { border: 1px solid #e2e8f0; border-radius: .8rem; margin-bottom: .5rem; background: #fff; }
   .faq summary { cursor: pointer; padding: .65rem .9rem; font-weight: 600; color: var(--navy-900); font-size: .92rem; }
   .faq p { padding: 0 .9rem .75rem; font-size: .88rem; color: #475569; }
+  /* ===== v1.15 ทัศนศึกษา ===== */
+  .trip-banner { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .85rem; border-radius: .9rem; background: #e0f2fe; border: 1.5px solid #7dd3fc; color: #0c4a6e; }
+  .trip-banner .ti { font-size: 1.6rem; line-height: 1; }
+  .trip-banner .tt { font-weight: 700; font-family: Prompt, Sarabun, sans-serif; }
+  .trip-banner .tdesc { font-size: .88rem; }
+  .trip-banner .tn { font-size: .76rem; color: #0369a1; margin-top: .15rem; }
+  .count-box.trip_n { background: #e0f2fe; }
+  .count-box.trip_n .lbl { color: #0369a1; }
   .pin-wrap { position: relative; max-width: 14rem; margin: .5rem auto; }
   .pin-wrap .pin-input { margin: 0 auto !important; padding-right: 2.8rem !important; padding-left: 2.8rem !important; }
   .pin-eye { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); width: 2.3rem; height: 2.3rem; border-radius: .6rem;

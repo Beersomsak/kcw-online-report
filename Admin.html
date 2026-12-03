@@ -337,6 +337,7 @@ function admRenderDaily(s) {
   const modeTotal = s.totals.periods; // 1 คาบเลือกได้หลายรูปแบบ → % ต่อจำนวนคาบ
   const list = (arr, fmt) => arr.length ? `<ol class="list-decimal pl-5 space-y-0.5">${arr.map(fmt).join('')}</ol>` : '<p class="text-slate-400">–</p>';
   $('#adm-daily-out').innerHTML = `
+    ${s.tripDay ? `<div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-sm mb-4">🚌 <b>${esc(s.tripTitle)}</b> — วันนี้มีบางห้องไปทัศนศึกษา${t.trip ? ` · ครูรายงานนักเรียนไปทัศนศึกษา <b>${t.trip}</b> คน-คาบ (ไม่นับใน % เข้าเรียน)` : ''}</div>` : ''}
     ${s.isFuture ? '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm mb-4">⚠ วันที่เลือกยังไม่ถึง ตัวเลข "ยังไม่ส่ง" คือครูที่มีคาบสอนในวันนั้น</div>' : ''}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       ${stat('✅', '#ccfbf1', '#0f766e', `${t.done}/${t.teachers}`, `ครูส่งแล้ว (${pct(t.done, t.teachers)}%)`)}

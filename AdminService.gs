@@ -139,7 +139,7 @@ function buildDailySummary_(dateStr) {
   const today = todayStr_();
 
   const depts = {}, missing = [], drafts = [];
-  const totals = { teachers: 0, done: 0, draft: 0, missing: 0, periods: 0, present: 0, absent: 0, sick: 0, leave: 0 };
+  const totals = { teachers: 0, done: 0, draft: 0, missing: 0, periods: 0, present: 0, absent: 0, sick: 0, leave: 0, trip: 0 };
   const modes = {};
   TEACHING_MODES.forEach(function (m) { modes[m] = 0; });
 
@@ -163,6 +163,7 @@ function buildDailySummary_(dateStr) {
     add('absent', Number(r.Absent_Count) || 0);
     add('sick', Number(r.Sick_Count) || 0);
     add('leave', Number(r.Leave_Count) || 0);
+    totals.trip += Number(r.Trip_Count) || 0; // v1.15 นักเรียนไปทัศนศึกษา (คน-คาบ)
     normalizeModes_(r.Teaching_Mode).forEach(function (m) { modes[m] = (modes[m] || 0) + 1; }); // 1 คาบนับได้หลายรูปแบบ
   });
 
@@ -171,6 +172,7 @@ function buildDailySummary_(dateStr) {
   return {
     date: dateStr, dateLabel: thaiDateLabel_(dateStr), isHoliday: !!(d && d.isHoliday), holidayName: d ? d.holidayName : '',
     isWeekend: !!(d && d.isWeekend), isFuture: dateStr > today,
+    tripDay: !!FIELD_TRIPS[dateStr], tripTitle: FIELD_TRIP_TITLE,
     totals: totals, modes: modes, depts: deptList, missing: missing.sort(byDept), drafts: drafts.sort(byDept)
   };
 }

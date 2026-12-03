@@ -9,20 +9,22 @@ const FONT_SOURCES = {
 
 /** สร้าง PDF รายงานการสอนออนไลน์ (data มาจาก getOnlineReportData) → คืน Drive File */
 function createOnlinePdf_(data) {
-  const totals = { present: 0, absent: 0, sick: 0, leave: 0, all: 0 };
+  const totals = { present: 0, absent: 0, sick: 0, leave: 0, trip: 0, all: 0 };
   // v1.13 โหลดรูปทุกคาบพร้อมกัน (ขนาน) แทนทีละรูป → สร้าง PDF เร็วขึ้น
   const allUrls = [].concat.apply([], data.periods.map(function (p) { return p.images || []; }));
   const uriOf = imagesDataUris_(allUrls);
   const periods = data.periods.map(function (p) {
     const c = {
       present: Number(p.present) || 0, absent: Number(p.absent) || 0,
-      sick: Number(p.sick) || 0, leave: Number(p.leave) || 0
+      sick: Number(p.sick) || 0, leave: Number(p.leave) || 0,
+      trip: p.trip ? (Number(p.tripCount) || 0) : 0
     };
-    c.all = c.present + c.absent + c.sick + c.leave;
+    c.all = c.present + c.absent + c.sick + c.leave + c.trip;
     Object.keys(totals).forEach(function (k) { totals[k] += c[k]; });
     return {
       period: p.period, subjectCode: p.subjectCode, subjectName: p.subjectName,
       classRoom: p.classRoom, mode: normalizeModes_(p.mode).join(', '), counts: c,
+      trip: p.trip ? { buses: p.trip.buses.join(', '), province: p.trip.province } : null,
       modeList: normalizeModes_(p.mode).map(function (m) {
         const c = { 'On Line': ['#1e40af', '#dbeafe', '#93c5fd'], 'On Hand': ['#166534', '#dcfce7', '#86efac'], 'On Demand': ['#6b21a8', '#f3e8ff', '#d8b4fe'] }[m] || ['#1e40af', '#dbeafe', '#93c5fd'];
         return { name: m, color: c[0], bg: c[1], line: c[2] };
@@ -41,7 +43,11 @@ function createOnlinePdf_(data) {
     fullName: data.fullName,
     periods: periods,
     totals: totals,
-    presentPct: totals.all ? (totals.present * 100 / totals.all).toFixed(1) : '0.0',
+    // % มาเรียน คิดจากนักเรียนที่อยู่เรียน (ไม่นับคนที่ไปทัศนศึกษา)
+    presentPct: (totals.all - totals.trip) ? (totals.present * 100 / (totals.all - totals.trip)).toFixed(1) : '0.0',
+    hasTrip: periods.some(function (p) { return !!p.trip; }),
+    tripTitle: FIELD_TRIP_TITLE,
+    tripRef: FIELD_TRIP_REF,
     signerName: PDF_SIGNER_NAME,
     signerTitle: PDF_SIGNER_TITLE,
     generatedAt: thaiDateTimeNow_(),

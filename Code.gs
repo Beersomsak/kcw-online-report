@@ -45,7 +45,7 @@ const HEADERS = {
   Timetable: ['Full_Name', 'Day_Of_Week', 'Period', 'Subject_Code', 'Subject_Name', 'Class_Room'],
   Online_Reports: ['Report_ID', 'Report_Date', 'Department', 'Full_Name', 'Period', 'Subject_Code',
     'Subject_Name', 'Class_Room', 'Present_Count', 'Absent_Count', 'Sick_Count', 'Leave_Count',
-    'Teaching_Mode', 'Image_URLs', 'Period_Status', 'Report_Status', 'PDF_URL', 'Updated_At']
+    'Teaching_Mode', 'Image_URLs', 'Period_Status', 'Report_Status', 'PDF_URL', 'Updated_At', 'Trip_Count']
 };
 
 /** คอลัมน์ที่ต้องเก็บเป็นข้อความล้วน (กัน Sheets แปลง 2026-12-09 / 1/2 เป็นวันที่) */
@@ -239,7 +239,10 @@ function buildOnlineReportData_(dateStr, fullName) {
   const periods = timetable.map(function (t) {
     const e = byPeriod[t.period];
     const saved = !!e && ['SAVED_DRAFT', 'COMPLETED'].indexOf(clean_(e.Period_Status)) > -1;
+    const trip = fieldTripFor_(dateStr, t.classRoom); // FieldTrip.gs (null = วันปกติ)
     return {
+      trip: trip,
+      tripCount: trip && e ? clean_(e.Trip_Count) : '',
       period: t.period,
       subjectCode: t.subjectCode,
       subjectName: t.subjectName,
@@ -331,6 +334,9 @@ function saveOnlinePeriods_(p, list) {
       if (!modes.length) throw new Error('กรุณาเลือกรูปแบบการจัดการเรียนการสอนอย่างน้อย 1 แบบ');
       const tt = dayTT.filter(function (t) { return t.period === period; })[0];
       if (!tt) throw new Error('ไม่พบคาบที่ ' + period + ' ในตารางสอนวัน' + dayName);
+      // v1.15 ทัศนศึกษา: มีเฉพาะวัน/ห้องในคิวรถ (FieldTrip.gs) · วันปกติไม่รับค่านี้
+      const trip = fieldTripFor_(p.date, tt.classRoom);
+      counts.trip = trip ? toCount_(x.trip, 'ไปทัศนศึกษา') : '';
       const keep = Array.isArray(x.keepImages) ? x.keepImages.map(String) : [];
       const newImages = Array.isArray(x.newImages) ? x.newImages : [];
       const totalImages = keep.length + newImages.length;
@@ -366,6 +372,7 @@ function saveOnlinePeriods_(p, list) {
   try {
     withLock_(function () {
       const sh = getSheet_(SHEET.ONLINE);
+      if (items.some(function (it) { return it.counts.trip !== ''; })) ensureHeader_(sh, 'Trip_Count');
       const rows = readObjects_(SHEET.ONLINE).filter(function (r) {
         return clean_(r.Report_Date) === p.date && sameName_(r.Full_Name, fullName);
       });
@@ -395,6 +402,7 @@ function saveOnlinePeriods_(p, list) {
           Absent_Count: it.counts.absent,
           Sick_Count: it.counts.sick,
           Leave_Count: it.counts.leave,
+          Trip_Count: it.counts.trip,
           Teaching_Mode: it.modes.join(', '),
           Image_URLs: JSON.stringify(it.finalUrls),
           Period_Status: 'SAVED_DRAFT',
@@ -804,6 +812,21 @@ function appendRecords_(sh, records) {
   range.setNumberFormats(formats).setValues(values);
   clearReadMemo_(sh.getName());
   if (sh.getName() === SHEET.TIMETABLE) clearTimetableCache_();
+}
+
+/** v1.15 เพิ่มหัวคอลัมน์ท้ายชีตถ้ายังไม่มี (ชีตเดิมก่อนอัปเดต ไม่ต้องรัน setupDatabase) */
+function ensureHeader_(sh, name) {
+  const cache = CacheService.getScriptCache();
+  const key = 'HDR:' + sh.getName() + ':' + name;
+  if (cache.get(key)) return;
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const hdr = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  if (hdr.indexOf(name) < 0) {
+    if (lastCol + 1 > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), 1);
+    sh.getRange(1, lastCol + 1).setValue(name).setFontWeight('bold').setBackground('#1e3a8a').setFontColor('#ffffff');
+    clearReadMemo_(sh.getName());
+  }
+  cache.put(key, '1', 21600);
 }
 
 /** v1.13 ใส่ค่าเดียวกันให้หลายแถว: อ่าน/เขียนช่วงแถวที่เกี่ยวข้องทีละคอลัมน์ */

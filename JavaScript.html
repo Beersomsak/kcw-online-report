@@ -516,6 +516,8 @@ async function loadOnline(date, teacher) {
     data.periods.forEach(p => {
       p.images = (p.images || []).map(u => ({ kind: 'existing', src: u }));
       p.modes = Array.isArray(p.modes) ? p.modes : String(p.mode || '').split(',').map(x => x.trim()).filter(Boolean);
+      // ทัศนศึกษา: ยังไม่เคยบันทึก → ใส่จำนวนตามคิวรถให้ก่อน (แก้ได้)
+      if (p.trip) p.trip_n = p.tripCount !== '' && p.tripCount != null ? String(p.tripCount) : String(p.trip.students);
       p.dirty = false;
     });
     S.online = data;
@@ -579,13 +581,15 @@ function periodCardHtml(p, idx) {
       <div id="pbadge-${idx}" class="shrink-0"></div>
     </div>
 
+    ${p.trip ? tripBannerHtml(p) : ''}
     <div class="mt-4">
       <div class="subhead"><span class="dot">1</span>จำนวนนักเรียน (คน)</div>
-      <div class="grid grid-cols-4 gap-2">
+      <div class="grid ${p.trip ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-4'} gap-2">
         ${num('present', 'มาเรียน')}
         ${num('absent', 'ขาดเรียน')}
         ${num('sick', 'ลาป่วย')}
         ${num('leave', 'ลากิจ')}
+        ${p.trip ? num('trip_n', 'ทัศนศึกษา') : ''}
       </div>
       <div class="mt-2 text-right"><span class="total-pill">รวมทั้งหมด <b id="ptotal-${idx}">0</b> คน</span></div>
     </div>
@@ -610,6 +614,19 @@ function periodCardHtml(p, idx) {
   </div>`;
 }
 
+/** v1.15 แถบแจ้ง "นักเรียนไปทัศนศึกษา" — มีเฉพาะวัน/ห้องตามคิวรถ */
+function tripBannerHtml(p) {
+  const t = p.trip;
+  return `<div class="trip-banner mt-3">
+      <div class="ti">🚌</div>
+      <div class="min-w-0">
+        <div class="tt">${esc(t.title)}</div>
+        <div class="tdesc">ชั้น ${esc(t.room)} ไปทัศนศึกษา <b>${esc(t.students)} คน</b> ตามคิวรถ · ${esc(t.buses.join(', '))}${t.province ? ` · จ.${esc(t.province)}` : ''}</div>
+        <div class="tn">กรอกจำนวนนักเรียนที่ไปทัศนศึกษาจริงในช่อง “ทัศนศึกษา” (ไม่นับเป็นขาดเรียน) · ${esc(t.ref)}</div>
+      </div>
+    </div>`;
+}
+
 function renderPeriodImages(idx) {
   const p = S.online.periods[idx];
   const { onlineMin, onlineMax } = S.init.limits;
@@ -627,7 +644,7 @@ function renderPeriodImages(idx) {
 
 function updateTotal(idx) {
   const p = S.online.periods[idx];
-  const t = ['present', 'absent', 'sick', 'leave'].reduce((s, k) => s + (parseInt(p[k], 10) || 0), 0);
+  const t = ['present', 'absent', 'sick', 'leave', 'trip_n'].reduce((s, k) => s + (parseInt(p[k], 10) || 0), 0);
   $('#ptotal-' + idx).textContent = t;
 }
 
@@ -701,7 +718,7 @@ function validatePeriod(idx) {
   const p = S.online.periods[idx];
   const errs = [];
   const card = $('#pcard-' + idx);
-  [['present', 'เข้าเรียน'], ['absent', 'ขาดเรียน'], ['sick', 'ลาป่วย'], ['leave', 'ลากิจ']].forEach(([k, label]) => {
+  [['present', 'เข้าเรียน'], ['absent', 'ขาดเรียน'], ['sick', 'ลาป่วย'], ['leave', 'ลากิจ']].concat(p.trip ? [['trip_n', 'ไปทัศนศึกษา']] : []).forEach(([k, label]) => {
     const v = String(p[k] == null ? '' : p[k]).trim();
     const ok = v !== '' && /^\d+$/.test(v);
     $(`[data-field="${k}"]`, card).classList.toggle('invalid', !ok);
@@ -717,6 +734,7 @@ function periodPayload(p) {
   return {
     period: p.period,
     present: p.present, absent: p.absent, sick: p.sick, leave: p.leave,
+    trip: p.trip ? p.trip_n : undefined,
     modes: p.modes,
     keepImages: p.images.filter(i => i.kind === 'existing').map(i => i.src),
     newImages: p.images.filter(i => i.kind === 'new').map(i => i.src)

@@ -32,7 +32,7 @@
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <link rel="stylesheet" href="assets/style.css?v=e1e677de34">
+  <link rel="stylesheet" href="assets/style.css?v=5ae7cd8838">
 </head>
 <body class="font-sans min-h-screen">
 
@@ -643,6 +643,7 @@ function admRenderDaily(s) {
   const modeTotal = s.totals.periods; // 1 คาบเลือกได้หลายรูปแบบ → % ต่อจำนวนคาบ
   const list = (arr, fmt) => arr.length ? `<ol class="list-decimal pl-5 space-y-0.5">${arr.map(fmt).join('')}</ol>` : '<p class="text-slate-400">–</p>';
   $('#adm-daily-out').innerHTML = `
+    ${s.tripDay ? `<div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-sm mb-4">🚌 <b>${esc(s.tripTitle)}</b> — วันนี้มีบางห้องไปทัศนศึกษา${t.trip ? ` · ครูรายงานนักเรียนไปทัศนศึกษา <b>${t.trip}</b> คน-คาบ (ไม่นับใน % เข้าเรียน)` : ''}</div>` : ''}
     ${s.isFuture ? '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm mb-4">⚠ วันที่เลือกยังไม่ถึง ตัวเลข "ยังไม่ส่ง" คือครูที่มีคาบสอนในวันนั้น</div>' : ''}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       ${stat('✅', '#ccfbf1', '#0f766e', `${t.done}/${t.teachers}`, `ครูส่งแล้ว (${pct(t.done, t.teachers)}%)`)}
@@ -1002,6 +1003,7 @@ function admBind() {
         <details class="faq"><summary>ส่งรายงานแล้วพบว่ากรอกผิด?</summary><p>แจ้งผู้ดูแลระบบให้ <b>ปลดล็อก</b> รายงานนั้น → แก้ไข → บันทึก → ยืนยันส่งใหม่ ระบบสร้าง PDF ใหม่ให้</p></details>
         <details class="faq"><summary>รูปจาก iPhone ขึ้น “เปิดไฟล์ HEIC ไม่ได้”?</summary><p>iPhone: การตั้งค่า → กล้อง → รูปแบบ → <b>เข้ากันได้มากที่สุด</b> หรือเปิดเว็บด้วย Safari</p></details>
         <details class="faq"><summary>บันทึกไม่สำเร็จ / เน็ตหลุด?</summary><p>ข้อมูลที่กรอกยังอยู่บนหน้าจอ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง · ถ้า “บันทึกทุกคาบ” ไม่สำเร็จ จะไม่มีคาบไหนถูกบันทึกครึ่ง ๆ กลาง ๆ</p></details>
+        <details class="faq"><summary>🚌 ช่อง “ทัศนศึกษา” คืออะไร ทำไมบางวันมี?</summary><p>วันที่ 14, 15, 17, 18 และ 21 ธ.ค. 2569 มีนักเรียนบางห้องไปทัศนศึกษา (ตามคำสั่งโรงเรียนที่ 444/2569) · การ์ดคาบที่สอนห้องนั้นในวันนั้นจะมีแถบ <b>“นักเรียนไปทัศนศึกษา ปีการศึกษา 2569”</b> และช่อง <b>ทัศนศึกษา</b> ใส่จำนวนตามคิวรถไว้ให้แล้ว แก้เป็นจำนวนจริงได้ · นักเรียนกลุ่มนี้ <b>ไม่นับเป็นขาดเรียน</b> และไม่นับในร้อยละการมาเรียน · วันอื่นหรือห้องอื่นรายงานตามปกติ</p></details>
         <details class="faq"><summary>กรอกไม่ทันในรอบเดียว?</summary><p>กด “บันทึกคาบนี้ไว้ก่อน” เฉพาะคาบที่กรอกแล้ว ปิดเว็บได้ · กลับมาเลือกวันที่และชื่อเดิม ข้อมูลที่บันทึกไว้จะขึ้นมาให้กรอกต่อ</p></details>
       </div>
     </section>
@@ -1025,7 +1027,7 @@ function admBind() {
     </div>
   </div>
 
-  <script src="config.js?v=7535d34169"></script>
-  <script src="assets/app.js?v=7535d34169"></script>
+  <script src="config.js?v=f73a857002"></script>
+  <script src="assets/app.js?v=f73a857002"></script>
 </body>
 </html>

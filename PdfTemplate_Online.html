@@ -48,6 +48,7 @@
   .grid th.sp { background: #d1fae5; color: #065f46; } .grid th.sa { background: #ffe4e6; color: #9f1239; }
   .grid th.ss { background: #ffedd5; color: #9a3412; } .grid th.sl { background: #ede9fe; color: #5b21b6; }
   .grid th.st { background: #fef3c7; color: #92400e; }
+  .grid th.sk { background: #e0f2fe; color: #075985; border-color: #cbd5e1; }
   .grid th.sp, .grid th.sa, .grid th.ss, .grid th.sl, .grid th.st { border-color: #cbd5e1; }
   .grid tr.z td { background: #f8fbff; }
   .grid td.l { text-align: left; }
@@ -79,6 +80,9 @@
   .sign .who { font-weight: 700; color: #1e3a8a; }
   .sign .role { color: #475569; }
   .foot { margin-top: 10px; font-size: 8.5pt; color: #64748b; text-align: center; }
+  .grid td.k { color: #0369a1; font-weight: 700; }
+  .tripnote { width: 100%; border-collapse: collapse; margin: 6px 0 4px; }
+  .tripnote td { border: 1px solid #7dd3fc; border-left: 5px solid #0284c7; padding: 6px 10px; font-size: 9.5pt; line-height: 1.5; color: #0c4a6e; background: #e0f2fe; }
 </style>
 </head>
 <body>
@@ -100,7 +104,7 @@
       <td class="c-sky" bgcolor="#e0f2fe"><span class="k">ชื่อ-นามสกุลครู</span><span class="v"><?= d.fullName ?></span></td>
       <td class="c-mint" bgcolor="#dcfce7"><span class="k">กลุ่มสาระการเรียนรู้</span><span class="v"><?= d.department ?></span></td>
       <td class="c-peach" bgcolor="#ffedd5"><span class="k">วันที่รายงาน</span><span class="v"><?= d.dateLabel ?></span></td>
-      <td class="c-lav" bgcolor="#ede9fe"><span class="k">คาบที่สอน / มาเรียน</span><span class="v"><?= d.periods.length ?> คาบ · <?= d.totals.present ?>/<?= d.totals.all ?> คน</span></td>
+      <td class="c-lav" bgcolor="#ede9fe"><span class="k">คาบที่สอน / มาเรียน</span><span class="v"><?= d.periods.length ?> คาบ · <?= d.totals.present ?>/<?= d.totals.all - d.totals.trip ?> คน</span></td>
     </tr>
   </table>
 
@@ -111,11 +115,11 @@
       <th rowspan="2" style="width:11%" bgcolor="#1e3a8a">รหัสวิชา</th>
       <th rowspan="2" bgcolor="#1e3a8a">ชื่อวิชา</th>
       <th rowspan="2" style="width:9%" bgcolor="#1e3a8a">ชั้น/ห้อง</th>
-      <th colspan="5" bgcolor="#1e3a8a">จำนวนนักเรียน (คน)</th>
+      <th colspan="<?= d.hasTrip ? 6 : 5 ?>" bgcolor="#1e3a8a">จำนวนนักเรียน (คน)</th>
       <th rowspan="2" style="width:14%" bgcolor="#1e3a8a">รูปแบบ</th>
     </tr>
     <tr>
-      <th class="sp" style="width:7%" bgcolor="#d1fae5">มาเรียน</th><th class="sa" style="width:6%" bgcolor="#ffe4e6">ขาด</th><th class="ss" style="width:6%" bgcolor="#ffedd5">ป่วย</th><th class="sl" style="width:6%" bgcolor="#ede9fe">กิจ</th><th class="st" style="width:6%" bgcolor="#fef3c7">รวม</th>
+      <th class="sp" style="width:7%" bgcolor="#d1fae5">มาเรียน</th><th class="sa" style="width:6%" bgcolor="#ffe4e6">ขาด</th><th class="ss" style="width:6%" bgcolor="#ffedd5">ป่วย</th><th class="sl" style="width:6%" bgcolor="#ede9fe">กิจ</th><? if (d.hasTrip) { ?><th class="sk" style="width:8%" bgcolor="#e0f2fe"><font color="#075985">ทัศน<br>ศึกษา</font></th><? } ?><th class="st" style="width:6%" bgcolor="#fef3c7">รวม</th>
     </tr>
     <? d.periods.forEach(function (p, i) { var bg = i % 2 ? '#f8fbff' : '#ffffff'; ?>
     <tr class="<?= i % 2 ? 'z' : '' ?>">
@@ -127,6 +131,7 @@
       <td class="a" bgcolor="<?= bg ?>"><?= p.counts.absent ?></td>
       <td class="s" bgcolor="<?= bg ?>"><?= p.counts.sick ?></td>
       <td class="l2" bgcolor="<?= bg ?>"><?= p.counts.leave ?></td>
+      <? if (d.hasTrip) { ?><td class="k" bgcolor="<?= p.trip ? '#e0f2fe' : bg ?>"><?= p.trip ? p.counts.trip : '-' ?></td><? } ?>
       <td bgcolor="<?= bg ?>"><b><?= p.counts.all ?></b></td>
       <td bgcolor="<?= bg ?>"><table class="mb"><? p.modeList.forEach(function (m) { ?><tr><td bgcolor="<?= m.bg ?>" style="background:<?= m.bg ?>;color:<?= m.color ?>;border-color:<?= m.line ?> !important"><?= m.name ?></td></tr><? }); ?></table></td>
     </tr>
@@ -137,10 +142,18 @@
       <td bgcolor="#fef9c3"><?= d.totals.absent ?></td>
       <td bgcolor="#fef9c3"><?= d.totals.sick ?></td>
       <td bgcolor="#fef9c3"><?= d.totals.leave ?></td>
+      <? if (d.hasTrip) { ?><td bgcolor="#fef9c3"><?= d.totals.trip ?></td><? } ?>
       <td bgcolor="#fef9c3"><?= d.totals.all ?></td>
       <td bgcolor="#fef9c3">มาเรียน <?= d.presentPct ?>%</td>
     </tr>
   </table>
+  <? if (d.hasTrip) { ?>
+  <table class="tripnote"><tr><td bgcolor="#e0f2fe">
+    <b>หมายเหตุ: <?= d.tripTitle ?></b> (<?= d.tripRef ?>)<br>
+    <? d.periods.filter(function (p) { return p.trip; }).forEach(function (p) { ?>คาบที่ <?= p.period ?> ชั้น <?= p.classRoom ?> ไปทัศนศึกษา <?= p.counts.trip ?> คน (<?= p.trip.buses ?><?= p.trip.province ? ' · จ.' + p.trip.province : '' ?>)<br><? }); ?>
+    ร้อยละการมาเรียนคิดจากนักเรียนที่อยู่เรียน ไม่นับนักเรียนที่ไปทัศนศึกษา
+  </td></tr></table>
+  <? } ?>
 
   <table class="h3"><tr><td class="num" bgcolor="#3b82f6">2</td><td class="ttl">ภาพประกอบการจัดการเรียนการสอน</td></tr></table>
   <? d.periods.forEach(function (p) { ?>
@@ -148,7 +161,7 @@
     <table class="cap">
       <tr>
         <td class="no" bgcolor="#3b82f6"><font color="#ffffff">คาบที่<b><?= p.period ?></b></font></td>
-        <td class="ctext" bgcolor="#eef4ff"><?= p.subjectCode ?> <?= p.subjectName ?><br><span>ชั้น <?= p.classRoom ?> · รูปแบบ <?= p.mode ?> · มาเรียน <?= p.counts.present ?>/<?= p.counts.all ?> คน</span></td>
+        <td class="ctext" bgcolor="#eef4ff"><?= p.subjectCode ?> <?= p.subjectName ?><br><span>ชั้น <?= p.classRoom ?> · รูปแบบ <?= p.mode ?> · มาเรียน <?= p.counts.present ?>/<?= p.counts.all - p.counts.trip ?> คน<?= p.trip ? ' · ไปทัศนศึกษา ' + p.counts.trip + ' คน' : '' ?></span></td>
       </tr>
     </table>
     <? if (p.images.length) { ?>

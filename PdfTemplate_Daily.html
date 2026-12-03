@@ -48,6 +48,8 @@
   .sign .role { color: #1e3a8a; font-weight: 700; }
   .foot { margin-top: 6px; font-size: 8.5pt; color: #64748b; text-align: center; }
   .avoid { page-break-inside: avoid; }
+  .tripnote { width: 100%; border-collapse: collapse; margin: 8px 0 4px; }
+  .tripnote td { border: 1px solid #7dd3fc; border-left: 5px solid #0284c7; padding: 6px 10px; font-size: 10pt; color: #0c4a6e; background: #e0f2fe; }
 </style>
 </head>
 <body>
@@ -72,6 +74,7 @@
     </tr>
   </table>
 
+  <? if (d.s.tripDay) { ?><table class="tripnote"><tr><td bgcolor="#e0f2fe"><b><?= d.s.tripTitle ?></b> — วันนี้มีนักเรียนบางห้องไปทัศนศึกษา<? if (d.s.totals.trip) { ?> · ครูรายงานนักเรียนไปทัศนศึกษา <b><?= d.s.totals.trip ?></b> คน-คาบ (ไม่นับในร้อยละการเข้าเรียน)<? } ?></td></tr></table><? } ?>
   <table class="h3"><tr><td class="num" bgcolor="#3b82f6">1</td><td class="ttl">สรุปรายกลุ่มสาระการเรียนรู้</td></tr></table>
   <table class="grid">
     <tr>
