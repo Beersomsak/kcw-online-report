@@ -183,6 +183,52 @@
   .pin-input { text-align: center !important; letter-spacing: .5em !important; font-size: 1.4rem !important; font-weight: 700 !important;
     max-width: 14rem !important; margin: .5rem auto !important; display: block !important; border-radius: .8rem !important; }
   .pin-input::placeholder { letter-spacing: normal; font-size: .95rem; font-weight: 500; color: #a3abc2; }
+  /* ===== v1.14 คำชี้แจง / คู่มือ ===== */
+  .page-intro { font-size: .9rem; line-height: 1.6; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid var(--navy-600);
+    border-radius: .8rem; padding: .7rem .9rem; }
+  .page-intro:empty { display: none; }
+  .guide-box { background: linear-gradient(135deg, #fffbeb, #fef3c7); border: 1.5px solid #fcd34d; border-radius: 1.1rem; overflow: hidden; }
+  .guide-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .7rem; padding: .85rem 1rem; color: #78350f; }
+  .guide-box > summary::-webkit-details-marker { display: none; }
+  .guide-box > summary::after { content: '▾'; font-size: 1.1rem; transition: transform .2s; }
+  .guide-box:not([open]) > summary::after { transform: rotate(-90deg); }
+  .guide-box summary b { display: block; font-family: Prompt, Sarabun, sans-serif; font-size: 1.02rem; }
+  .guide-box summary small { display: block; font-size: .78rem; color: #92400e; }
+  .guide-ico { font-size: 1.5rem; }
+  .guide-body { padding: 0 1rem 1rem; }
+  .guide-note { font-size: .9rem; color: #451a03; background: #fff; border-radius: .7rem; padding: .6rem .8rem; border: 1px dashed #fbbf24; }
+  .guide-steps { counter-reset: gs; margin-top: .8rem; display: grid; gap: .55rem; }
+  .guide-steps > li { counter-increment: gs; position: relative; padding: .55rem .8rem .55rem 3rem; background: #fff; border-radius: .8rem;
+    border: 1px solid #fde68a; font-size: .9rem; line-height: 1.5; }
+  .guide-steps > li::before { content: counter(gs); position: absolute; left: .7rem; top: .55rem; width: 1.6rem; height: 1.6rem; border-radius: 999px;
+    background: var(--navy-700); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: .85rem; }
+  .guide-steps > li > b { color: var(--navy-900); }
+  .guide-steps > li > span { display: block; color: #475569; font-size: .84rem; }
+  .guide-steps.big > li { border-color: #dbe4fb; background: #fbfcff; }
+  .guide-tips { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin-top: .7rem; font-size: .8rem; color: #78350f; }
+  .help-toc { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .help-toc a { padding: .35rem .8rem; border-radius: 999px; background: var(--navy-50); color: var(--navy-800); font-weight: 600; font-size: .85rem; }
+  .help-toc a:hover { background: var(--navy-100); }
+  .help-sec { scroll-margin-top: 5rem; }
+  .help-sec h3 { display: flex; align-items: center; gap: .55rem; font-family: Prompt, Sarabun, sans-serif; font-weight: 600; font-size: 1.1rem; color: var(--navy-900); margin-bottom: .8rem; }
+  .help-sec h3 .num { width: 1.8rem; height: 1.8rem; border-radius: .55rem; background: var(--navy-700); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .95rem; }
+  .help-list { list-style: disc; padding-left: 1.3rem; display: grid; gap: .35rem; font-size: .92rem; color: #334155; }
+  .mode-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; margin-top: 1rem; }
+  .mode-legend > div { background: var(--navy-50); border-radius: .8rem; padding: .6rem .8rem; font-size: .85rem; }
+  .mode-legend b { display: block; color: var(--navy-900); }
+  .mode-legend span { color: #475569; }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; }
+  .menu-card { border: 1px solid #e2e8f0; border-radius: .9rem; padding: .8rem .9rem; background: #fff; }
+  .menu-card .mh { font-weight: 700; color: var(--navy-900); margin-bottom: .25rem; }
+  .menu-card p { font-size: .87rem; color: #334155; line-height: 1.55; }
+  .menu-card small { display: block; margin-top: .4rem; font-size: .76rem; color: #0f766e; font-weight: 600; }
+  .help-table { width: 100%; font-size: .88rem; border-collapse: collapse; }
+  .help-table th { text-align: left; white-space: nowrap; vertical-align: top; padding: .55rem .7rem; color: var(--navy-900); background: var(--navy-50); border-bottom: 1px solid #fff; width: 1%; }
+  .help-table td { padding: .55rem .7rem; color: #334155; border-bottom: 1px solid #eef2f7; }
+  @media (max-width: 640px) { .help-table th { white-space: normal; width: 34%; } }
+  .faq { border: 1px solid #e2e8f0; border-radius: .8rem; margin-bottom: .5rem; background: #fff; }
+  .faq summary { cursor: pointer; padding: .65rem .9rem; font-weight: 600; color: var(--navy-900); font-size: .92rem; }
+  .faq p { padding: 0 .9rem .75rem; font-size: .88rem; color: #475569; }
   .pin-wrap { position: relative; max-width: 14rem; margin: .5rem auto; }
   .pin-wrap .pin-input { margin: 0 auto !important; padding-right: 2.8rem !important; padding-left: 2.8rem !important; }
   .pin-eye { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); width: 2.3rem; height: 2.3rem; border-radius: .6rem;

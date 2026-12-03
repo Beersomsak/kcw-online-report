@@ -410,6 +410,7 @@ function switchPage(page) {
   $('#page-check').classList.toggle('hidden', page !== 'check');
   $('#page-track').classList.toggle('hidden', page !== 'track');
   $('#page-admin').classList.toggle('hidden', page !== 'admin');
+  $('#page-help').classList.toggle('hidden', page !== 'help');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (page === 'check') loadReports(!S.reportsLoaded);
   if (page === 'track') loadTracking(!S.track);
@@ -420,6 +421,12 @@ function switchPage(page) {
 // (A) ONLINE TEACHING
 // =========================================================
 function initOnlineForm() {
+  // กล่องคำชี้แจง: จำว่าครูย่อไว้หรือไม่ (เปิดครั้งแรกเสมอ)
+  const guide = $('#rec-guide');
+  if (guide) {
+    try { if (localStorage.getItem('kcw_guide_closed') === '1') guide.open = false; } catch (e) { /* ignore */ }
+    guide.addEventListener('toggle', () => { try { localStorage.setItem('kcw_guide_closed', guide.open ? '0' : '1'); } catch (e) { /* ignore */ } });
+  }
   fillOnlineDates();
   fillSelect($('#on-dept'), S.init.departments, '-- เลือกกลุ่มสาระฯ --');
   fillSelect($('#on-teacher'), [], '-- เลือกกลุ่มสาระฯ ก่อน --');

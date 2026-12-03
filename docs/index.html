@@ -32,7 +32,7 @@
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <link rel="stylesheet" href="assets/style.css?v=96eee6884e">
+  <link rel="stylesheet" href="assets/style.css?v=e1e677de34">
 </head>
 <body class="font-sans min-h-screen">
 
@@ -75,6 +75,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
         ผู้ดูแลระบบ
       </button>
+      <button data-nav="help" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"/></svg>
+        คู่มือ
+      </button>
       <div id="auth-pill" class="hidden ml-auto self-center"></div>
     </div>
   </nav>
@@ -86,6 +90,28 @@
 
       <!-- ========== (A) ONLINE ========== -->
       <div id="form-online" class="space-y-5">
+        <details id="rec-guide" class="guide-box fade-in" open>
+          <summary>
+            <span class="guide-ico">📌</span>
+            <span class="flex-1"><b>คำชี้แจงและขั้นตอนการบันทึกรายงาน</b><small>กดเพื่อย่อ/ขยาย · อ่านฉบับเต็มที่เมนู “คู่มือ”</small></span>
+          </summary>
+          <div class="guide-body">
+            <p class="guide-note">ครูทุกท่านรายงานการจัดการเรียนการสอนออนไลน์ <b>ทุกวันที่มีคาบสอน</b> ช่วง 9–21 ธ.ค. 2569 · รายงาน <b>วันนี้</b> หรือ <b>ย้อนหลัง</b> (กรณีลืม) ได้ · รายงานล่วงหน้าไม่ได้</p>
+            <ol class="guide-steps">
+              <li><b>เลือกวันที่ → กลุ่มสาระฯ → ชื่อครู</b><span>ครั้งแรกให้ตั้งรหัส 4–6 หลัก · ครั้งต่อไปใส่รหัสเดิม (กด 👁 ดูเลขที่พิมพ์ได้)</span></li>
+              <li><b>ระบบแสดงคาบสอนของวันนั้นตามตารางสอน</b><span>ถ้าคาบไม่ตรงความจริง แจ้งผู้ดูแลระบบ</span></li>
+              <li><b>กรอกทุกคาบ</b><span>จำนวนนักเรียน มาเรียน/ขาด/ป่วย/กิจ · เลือกรูปแบบการสอน (ได้หลายแบบ) · แนบรูป 2–3 รูป</span></li>
+              <li><b>กด “💾 บันทึกทุกคาบ”</b> (แถบล่างจอ) ครั้งเดียว<span>หรือ “บันทึกคาบนี้ไว้ก่อน” ทีละคาบ ถ้ากรอกไม่ครบในรอบเดียว — ข้อมูลที่บันทึกแล้วกลับมากรอกต่อได้</span></li>
+              <li><b>กด “✅ ยืนยันส่งรายงานฉบับสมบูรณ์”</b><span>ระบบสร้าง PDF ให้ดาวน์โหลด · <b class="text-red-600">ส่งแล้วแก้ไขไม่ได้</b> ต้องให้ผู้ดูแลปลดล็อก</span></li>
+            </ol>
+            <div class="guide-tips">
+              <span>✔ สถานะ <b>ร่าง</b> = บันทึกแล้วแต่ยังไม่ส่ง</span>
+              <span>✔ สถานะ <b>บันทึกสมบูรณ์</b> = ส่งแล้ว มี PDF</span>
+              <span>✔ ใช้มือถือถ่ายรูปแนบได้ทันที</span>
+            </div>
+          </div>
+        </details>
+
         <div class="card p-4 sm:p-6 fade-in">
           <div class="section-head">
             <span class="step-no">1</span>
@@ -160,6 +186,7 @@
 
     <!-- ===================== PAGE 2: CHECK ===================== -->
     <section id="page-check" class="hidden">
+      <p class="page-intro mb-4">🗂️ <b>หน้านี้ใช้ทำอะไร</b> — ดูรายการรายงานของครูทุกคน กรองตามวันที่ / กลุ่มสาระ / ชื่อ / สถานะ · รายงานที่ <b>ส่งแล้ว</b> กด <b>ดาวน์โหลด PDF</b> หรือ <b>เปิดดู</b> · รายงานที่เป็น <b>ร่าง</b> กด <b>กรอกต่อ</b> เพื่อกลับไปบันทึกให้ครบ</p>
       <div id="chk-summary" class="grid grid-cols-3 gap-3"></div>
 
       <div class="card p-4 sm:p-6 mt-4">
@@ -212,6 +239,7 @@
     </section>
     <!-- ===================== PAGE 3: TRACKING ===================== -->
     <section id="page-track" class="hidden">
+      <p class="page-intro mb-4">📊 <b>หน้านี้ใช้ทำอะไร</b> — ติดตามว่าครูแต่ละคนส่งรายงานครบหรือยัง แยกรายวันและรายกลุ่มสาระ · ครูใช้เช็กว่าตัวเองค้างวันไหน · หัวหน้ากลุ่มสาระใช้ติดตามสมาชิก (ดูอย่างเดียว ไม่ต้องใส่รหัส)</p>
       <div id="trk-summary" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
 
       <div class="card p-4 sm:p-6 mt-4">
@@ -301,6 +329,7 @@
       <button data-adm-tab="notify" class="subtab">📋 ข้อความแจ้งเตือน</button>
       <button data-adm-tab="logs" class="subtab">🧾 บันทึกการใช้งาน</button>
     </div>
+    <p id="adm-tab-desc" class="page-intro mt-3"></p>
   </div>
 
   <div id="adm-locked" class="card empty-state mt-4">
@@ -487,7 +516,8 @@ function admClear() { ADM.token = null; ADM.exp = 0; ADM.data = null; try { sess
 function admShowLocked(locked) {
   $('#adm-locked').classList.toggle('hidden', !locked);
   $('#adm-body').classList.toggle('hidden', locked);
-  ['#adm-tabs', '#adm-logout', '#adm-reload'].forEach(s => $(s).classList.toggle('hidden', locked));
+  ['#adm-tabs', '#adm-tab-desc', '#adm-logout', '#adm-reload'].forEach(s => $(s).classList.toggle('hidden', locked));
+  if (!locked && $('#adm-tab-desc') && !$('#adm-tab-desc').innerHTML) $('#adm-tab-desc').innerHTML = ADM_TAB_DESC[ADM.tab || 'daily'] || '';
 }
 
 async function adminApi(fn, ...args) {
@@ -563,10 +593,23 @@ function admRenderAll() {
   admSwitchTab(ADM.tab);
 }
 
+/** คำอธิบายหน้าที่ของแต่ละแท็บ (แสดงใต้แถบแท็บ) */
+const ADM_TAB_DESC = {
+  daily: '📄 <b>สรุปรายวัน</b> — ดูภาพรวมวันที่เลือก: ครูส่งแล้ว/ค้าง/ยังไม่ส่ง จำนวนนักเรียน รูปแบบการสอน · สร้าง PDF สรุปเสนอผู้บริหาร',
+  reports: '🗂️ <b>จัดการรายงาน</b> — ค้นหารายงานครู · ดู/ดาวน์โหลด PDF · <b>ปลดล็อก</b> รายงานที่ส่งแล้วให้ครูแก้ไขแล้วส่งใหม่',
+  teachers: '🔐 <b>ครูและรหัส</b> — ดูว่าครูคนไหนตั้งรหัสแล้ว · <b>รีเซ็ตรหัส</b> ให้ครูที่ลืม (ครูตั้งใหม่เองครั้งถัดไป)',
+  holidays: '📅 <b>วันหยุด</b> — เพิ่ม/ลบวันหยุด · วันหยุดไม่นับเป็นวันค้างส่ง และ (ค่าเริ่มต้น) ครูรายงานวันนั้นไม่ได้',
+  locks: '🔒 <b>ล็อก / ปลดล็อก</b> — เปิด/ปิดรับรายงาน · ห้ามรายงานล่วงหน้า · จำกัดวันย้อนหลัง · ปลดล็อกวันให้ครูรายคน · ปลดล็อกครูที่ใส่รหัสผิดจนถูกล็อก',
+  notify: '📋 <b>ข้อความแจ้งเตือน</b> — สร้างข้อความรายชื่อครูที่ยังไม่ส่ง → คัดลอกไปวางในกลุ่ม LINE หรือกดแชร์ไป LINE',
+  logs: '🧾 <b>บันทึกการใช้งาน</b> — ประวัติการทำงานของผู้ดูแล (ปลดล็อก รีเซ็ตรหัส ตั้งค่า ฯลฯ) ตรวจย้อนหลังได้'
+};
+
 function admSwitchTab(tab) {
   ADM.tab = tab;
   $$('[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === tab));
   $$('[data-adm-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.admPane !== tab));
+  const desc = $('#adm-tab-desc');
+  if (desc) desc.innerHTML = ADM_TAB_DESC[tab] || '';
   if (tab === 'daily' && !$('#adm-daily-out').innerHTML) admViewDaily();
   if (tab === 'notify' && !$('#adm-n-text').value) admPreviewReminder();
   if (tab === 'locks') admLoadLocks();
@@ -869,6 +912,99 @@ function admBind() {
   $('#adm-n-line').addEventListener('click', admShareLine);
 }
 </script>
+
+    <!-- ===================== PAGE 5: HELP ===================== -->
+    <section id="page-help" class="hidden space-y-4">
+      <div class="card p-4 sm:p-6">
+        <div class="section-head">
+          <span class="step-no">📖</span>
+          <div>
+            <h2 class="section-title">คู่มือการใช้งาน</h2>
+            <p class="section-sub">คำชี้แจง · ขั้นตอนการบันทึกรายงาน · หน้าที่ของแต่ละเมนู · คำถามที่พบบ่อย</p>
+          </div>
+        </div>
+        <div class="help-toc mt-4">
+          <a href="#help-intro">1. คำชี้แจง</a><a href="#help-steps">2. ขั้นตอนการบันทึก</a><a href="#help-menus">3. เมนูต่าง ๆ</a><a href="#help-admin">4. เมนูผู้ดูแลระบบ</a><a href="#help-faq">5. คำถามที่พบบ่อย</a>
+        </div>
+      </div>
+
+      <div id="help-intro" class="card p-4 sm:p-6 help-sec">
+        <h3><span class="num">1</span>คำชี้แจง</h3>
+        <ul class="help-list">
+          <li>ระบบนี้ใช้รายงาน <b>การจัดการเรียนการสอนออนไลน์</b> ระหว่างวันที่ <b>9–21 ธันวาคม 2569</b> ของครูโรงเรียนกุดชุมวิทยาคม</li>
+          <li>ครู <b>1 คน รายงาน 1 ฉบับต่อ 1 วัน</b> ที่มีคาบสอน · ในฉบับมีทุกคาบของวันนั้นตามตารางสอน</li>
+          <li>รายงานได้ <b>เฉพาะวันนี้หรือย้อนหลัง</b> (กรณีลืม) · <b>รายงานล่วงหน้าไม่ได้</b> · วันหยุดรายงานไม่ได้</li>
+          <li>แต่ละคาบต้องมี: <b>จำนวนนักเรียน</b> (มาเรียน / ขาด / ลาป่วย / ลากิจ) · <b>รูปแบบการสอน</b> อย่างน้อย 1 แบบ · <b>รูปภาพ 2–3 รูป</b></li>
+          <li>ทุกครั้งที่บันทึกต้องยืนยันตัวตนด้วย <b>รหัส 4–6 หลัก</b> ที่ครูตั้งเอง · ห้ามบอกรหัสผู้อื่น</li>
+          <li>เมื่อ <b>ยืนยันส่งรายงานฉบับสมบูรณ์</b> ระบบสร้าง <b>PDF</b> ให้อัตโนมัติ และ <b>แก้ไขไม่ได้อีก</b> (ต้องให้ผู้ดูแลปลดล็อก)</li>
+        </ul>
+        <div class="mode-legend">
+          <div><b>📡 On Line</b><span>สอนสดผ่านออนไลน์ เช่น Google Meet, Zoom, MS Teams</span></div>
+          <div><b>📚 On Hand</b><span>ส่งใบงาน / เอกสาร / แบบฝึกหัดให้นักเรียนทำที่บ้าน</span></div>
+          <div><b>🎬 On Demand</b><span>ให้เรียนจากคลิป / สื่อที่บันทึกไว้ เช่น YouTube, DLTV</span></div>
+        </div>
+      </div>
+
+      <div id="help-steps" class="card p-4 sm:p-6 help-sec">
+        <h3><span class="num">2</span>ขั้นตอนการบันทึกรายงาน</h3>
+        <ol class="guide-steps big">
+          <li><b>เปิดเมนู “บันทึกรายงาน”</b><span>เลือก <b>วันที่รายงาน</b> (ระบบเลือกวันนี้ให้) → <b>กลุ่มสาระฯ</b> → <b>ชื่อ-นามสกุลครู</b></span></li>
+          <li><b>ยืนยันตัวตน</b><span>ครั้งแรก: ตั้งรหัสตัวเลข 4–6 หลัก 2 ช่องให้ตรงกัน (ห้ามรหัสง่าย เช่น 1111, 1234) · ครั้งต่อไป: ใส่รหัสเดิม · กด 👁 ดูตัวเลขที่พิมพ์ได้ · รหัสใช้ได้ 8 ชั่วโมงหรือจนปิดเว็บ</span></li>
+          <li><b>ตรวจคาบสอน</b><span>ระบบแสดงการ์ดทุกคาบของวันนั้น (รหัสวิชา ชื่อวิชา ชั้น) ตามตารางสอนของโรงเรียน</span></li>
+          <li><b>กรอกข้อมูลแต่ละคาบ</b><span>① จำนวนนักเรียน 4 ช่อง (ไม่มีให้ใส่ 0) ② เลือกรูปแบบการสอน เลือกได้หลายแบบ ③ กด “＋ เพิ่มรูป” ถ่ายหรือเลือกรูป 2–3 รูป (ระบบย่อขนาดให้เอง) · กด ✕ ลบรูปที่เลือกผิด</span></li>
+          <li><b>บันทึก</b><span><b>แบบรอบเดียว:</b> กรอกครบทุกคาบ แล้วกด <b>“💾 บันทึกทุกคาบ”</b> ที่แถบล่างจอ<br><b>แบบทีละคาบ:</b> กด <b>“บันทึกคาบนี้ไว้ก่อน”</b> ใต้การ์ดแต่ละคาบ แล้วค่อยกลับมากรอกคาบที่เหลือ<br>การ์ดที่บันทึกแล้วขึ้น <span class="badge green">✔ กรอกแล้ว</span> · ยังไม่บันทึกขึ้น <span class="badge amber">✎ ยังไม่บันทึก</span></span></li>
+          <li><b>ยืนยันส่งรายงานฉบับสมบูรณ์</b><span>เมื่อบันทึกครบทุกคาบ ปุ่ม <b>“✅ ยืนยันส่งรายงานฉบับสมบูรณ์”</b> จะกดได้ (หลังกด “บันทึกทุกคาบ” ระบบถามให้ส่งต่อทันที) → รอสร้าง PDF ประมาณ 10–30 วินาที</span></li>
+          <li><b>ดาวน์โหลด / เปิดดู PDF</b><span>กดได้ทันทีหลังส่ง หรือภายหลังที่เมนู “ตรวจสอบ / PDF”</span></li>
+        </ol>
+      </div>
+
+      <div id="help-menus" class="card p-4 sm:p-6 help-sec">
+        <h3><span class="num">3</span>เมนูต่าง ๆ มีหน้าที่อะไร</h3>
+        <div class="menu-grid">
+          <div class="menu-card"><div class="mh">✏️ บันทึกรายงาน</div><p>หน้าหลักของครู ใช้กรอกข้อมูลรายคาบ แนบรูป บันทึก และยืนยันส่งรายงานพร้อมสร้าง PDF</p><small>ใช้โดย: ครูทุกคน · ต้องใส่รหัส</small></div>
+          <div class="menu-card"><div class="mh">🗂️ ตรวจสอบ / ดาวน์โหลด PDF</div><p>รายการรายงานทั้งหมด กรองตามวันที่ กลุ่มสาระ ชื่อครู สถานะ · ดาวน์โหลด/เปิด PDF · กด “กรอกต่อ” รายงานที่ยังเป็นร่าง</p><small>ใช้โดย: ครู หัวหน้ากลุ่มสาระ ผู้บริหาร</small></div>
+          <div class="menu-card"><div class="mh">📊 ติดตามการส่ง</div><p>ตาราง <b>ครู × วัน</b> แสดงว่าส่งแล้ว / ร่าง / ยังไม่ส่ง / ไม่มีคาบ / วันหยุด และอัตราการส่งรายกลุ่มสาระ · กรองเฉพาะครูที่ค้างได้</p><small>ใช้โดย: ครูเช็กตัวเอง · หัวหน้ากลุ่มสาระ · ผู้บริหาร</small></div>
+          <div class="menu-card"><div class="mh">🛡️ ผู้ดูแลระบบ</div><p>สรุปรายวันและ PDF เสนอผู้บริหาร · ปลดล็อกรายงาน · รีเซ็ตรหัสครู · วันหยุด · ล็อกระบบ · ข้อความแจ้งเตือนกลุ่ม LINE</p><small>ใช้โดย: ผู้ดูแลระบบเท่านั้น · ต้องใส่รหัสผู้ดูแล</small></div>
+          <div class="menu-card"><div class="mh">📖 คู่มือ</div><p>หน้านี้ — คำชี้แจง ขั้นตอนการบันทึก คำอธิบายเมนู และคำถามที่พบบ่อย</p><small>ใช้โดย: ทุกคน</small></div>
+        </div>
+        <div class="mt-4 text-sm">
+          <div class="font-bold text-brand-900 mb-2">สัญลักษณ์ในหน้า “ติดตามการส่ง”</div>
+          <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+            <span class="legend"><i class="trk done">✓</i>ส่งสมบูรณ์</span>
+            <span class="legend"><i class="trk draft">2/4</i>กรอกค้าง (บันทึก 2 จาก 4 คาบ)</span>
+            <span class="legend"><i class="trk missing">✕</i>ถึงวันแล้วยังไม่ส่ง</span>
+            <span class="legend"><i class="trk upcoming">4</i>ยังไม่ถึงวัน (มี 4 คาบ)</span>
+            <span class="legend"><i class="trk none">–</i>ไม่มีคาบสอน</span>
+            <span class="legend"><i class="trk holiday">หยุด</i>วันหยุด</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="help-admin" class="card p-4 sm:p-6 help-sec">
+        <h3><span class="num">4</span>เมนูย่อยของผู้ดูแลระบบ</h3>
+        <table class="help-table">
+          <tr><th>📄 สรุปรายวัน</th><td>ภาพรวมของวันที่เลือก: ส่งแล้ว / ค้าง / ยังไม่ส่ง · จำนวนนักเรียน · รูปแบบการสอน · สร้าง PDF สรุปเสนอผู้บริหาร</td></tr>
+          <tr><th>🗂️ จัดการรายงาน</th><td>ค้นหารายงาน · เปิด PDF · <b>ปลดล็อก</b> รายงานที่ส่งแล้วให้ครูแก้ไขแล้วส่งใหม่</td></tr>
+          <tr><th>🔐 ครูและรหัส</th><td>ดูว่าครูคนไหนตั้งรหัสแล้ว · <b>รีเซ็ตรหัส</b> ให้ครูที่ลืม</td></tr>
+          <tr><th>📅 วันหยุด</th><td>เพิ่ม/ลบวันหยุด (ไม่นับเป็นวันค้างส่ง)</td></tr>
+          <tr><th>🔒 ล็อก / ปลดล็อก</th><td>เปิด/ปิดรับรายงาน · ห้ามล่วงหน้า · จำกัดวันย้อนหลัง · ห้ามวันหยุด · ปลดล็อกวันให้ครูรายคน · ปลดล็อกครูที่ใส่รหัสผิดจนถูกล็อก</td></tr>
+          <tr><th>📋 ข้อความแจ้งเตือน</th><td>สร้างข้อความรายชื่อครูที่ยังไม่ส่ง → คัดลอกไปวางในกลุ่ม LINE</td></tr>
+          <tr><th>🧾 บันทึกการใช้งาน</th><td>ประวัติการทำงานของผู้ดูแลทั้งหมด ตรวจสอบย้อนหลังได้</td></tr>
+        </table>
+      </div>
+
+      <div id="help-faq" class="card p-4 sm:p-6 help-sec">
+        <h3><span class="num">5</span>คำถามที่พบบ่อย</h3>
+        <details class="faq"><summary>ลืมรหัส ทำอย่างไร?</summary><p>แจ้งผู้ดูแลระบบให้ <b>รีเซ็ตรหัส</b> แล้วเลือกชื่อตัวเองใหม่ ระบบจะให้ตั้งรหัสใหม่</p></details>
+        <details class="faq"><summary>ใส่รหัสผิดหลายครั้งแล้วถูกล็อก?</summary><p>ผิด 5 ครั้งล็อก 10 นาที · รอ หรือให้ผู้ดูแลกด “ปลดล็อกการใส่รหัส” ในแท็บ 🔒</p></details>
+        <details class="faq"><summary>เลือกวันที่ไม่ได้ / วันที่เป็นสีเทา?</summary><p>“ยังไม่ถึงวัน” = รายงานล่วงหน้าไม่ได้ · “หยุด” = วันหยุด · “เลยกำหนดย้อนหลัง” / “ปิดรับรายงาน” = ผู้ดูแลตั้งล็อกไว้ ติดต่อผู้ดูแลให้ปลดล็อกรายคน</p></details>
+        <details class="faq"><summary>คาบสอนที่แสดงไม่ตรงความจริง / ไม่มีคาบ?</summary><p>ระบบดึงจากตารางสอนของโรงเรียน แจ้งผู้ดูแลระบบให้แก้ตารางสอน</p></details>
+        <details class="faq"><summary>ส่งรายงานแล้วพบว่ากรอกผิด?</summary><p>แจ้งผู้ดูแลระบบให้ <b>ปลดล็อก</b> รายงานนั้น → แก้ไข → บันทึก → ยืนยันส่งใหม่ ระบบสร้าง PDF ใหม่ให้</p></details>
+        <details class="faq"><summary>รูปจาก iPhone ขึ้น “เปิดไฟล์ HEIC ไม่ได้”?</summary><p>iPhone: การตั้งค่า → กล้อง → รูปแบบ → <b>เข้ากันได้มากที่สุด</b> หรือเปิดเว็บด้วย Safari</p></details>
+        <details class="faq"><summary>บันทึกไม่สำเร็จ / เน็ตหลุด?</summary><p>ข้อมูลที่กรอกยังอยู่บนหน้าจอ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง · ถ้า “บันทึกทุกคาบ” ไม่สำเร็จ จะไม่มีคาบไหนถูกบันทึกครึ่ง ๆ กลาง ๆ</p></details>
+        <details class="faq"><summary>กรอกไม่ทันในรอบเดียว?</summary><p>กด “บันทึกคาบนี้ไว้ก่อน” เฉพาะคาบที่กรอกแล้ว ปิดเว็บได้ · กลับมาเลือกวันที่และชื่อเดิม ข้อมูลที่บันทึกไว้จะขึ้นมาให้กรอกต่อ</p></details>
+      </div>
+    </section>
   </main>
 
   <footer class="text-center text-xs text-slate-500 pb-8 pt-2">
@@ -889,7 +1025,7 @@ function admBind() {
     </div>
   </div>
 
-  <script src="config.js?v=6d3978c83d"></script>
-  <script src="assets/app.js?v=6d3978c83d"></script>
+  <script src="config.js?v=7535d34169"></script>
+  <script src="assets/app.js?v=7535d34169"></script>
 </body>
 </html>

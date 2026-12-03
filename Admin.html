@@ -23,6 +23,7 @@
       <button data-adm-tab="notify" class="subtab">📋 ข้อความแจ้งเตือน</button>
       <button data-adm-tab="logs" class="subtab">🧾 บันทึกการใช้งาน</button>
     </div>
+    <p id="adm-tab-desc" class="page-intro mt-3"></p>
   </div>
 
   <div id="adm-locked" class="card empty-state mt-4">
@@ -209,7 +210,8 @@ function admClear() { ADM.token = null; ADM.exp = 0; ADM.data = null; try { sess
 function admShowLocked(locked) {
   $('#adm-locked').classList.toggle('hidden', !locked);
   $('#adm-body').classList.toggle('hidden', locked);
-  ['#adm-tabs', '#adm-logout', '#adm-reload'].forEach(s => $(s).classList.toggle('hidden', locked));
+  ['#adm-tabs', '#adm-tab-desc', '#adm-logout', '#adm-reload'].forEach(s => $(s).classList.toggle('hidden', locked));
+  if (!locked && $('#adm-tab-desc') && !$('#adm-tab-desc').innerHTML) $('#adm-tab-desc').innerHTML = ADM_TAB_DESC[ADM.tab || 'daily'] || '';
 }
 
 async function adminApi(fn, ...args) {
@@ -285,10 +287,23 @@ function admRenderAll() {
   admSwitchTab(ADM.tab);
 }
 
+/** คำอธิบายหน้าที่ของแต่ละแท็บ (แสดงใต้แถบแท็บ) */
+const ADM_TAB_DESC = {
+  daily: '📄 <b>สรุปรายวัน</b> — ดูภาพรวมวันที่เลือก: ครูส่งแล้ว/ค้าง/ยังไม่ส่ง จำนวนนักเรียน รูปแบบการสอน · สร้าง PDF สรุปเสนอผู้บริหาร',
+  reports: '🗂️ <b>จัดการรายงาน</b> — ค้นหารายงานครู · ดู/ดาวน์โหลด PDF · <b>ปลดล็อก</b> รายงานที่ส่งแล้วให้ครูแก้ไขแล้วส่งใหม่',
+  teachers: '🔐 <b>ครูและรหัส</b> — ดูว่าครูคนไหนตั้งรหัสแล้ว · <b>รีเซ็ตรหัส</b> ให้ครูที่ลืม (ครูตั้งใหม่เองครั้งถัดไป)',
+  holidays: '📅 <b>วันหยุด</b> — เพิ่ม/ลบวันหยุด · วันหยุดไม่นับเป็นวันค้างส่ง และ (ค่าเริ่มต้น) ครูรายงานวันนั้นไม่ได้',
+  locks: '🔒 <b>ล็อก / ปลดล็อก</b> — เปิด/ปิดรับรายงาน · ห้ามรายงานล่วงหน้า · จำกัดวันย้อนหลัง · ปลดล็อกวันให้ครูรายคน · ปลดล็อกครูที่ใส่รหัสผิดจนถูกล็อก',
+  notify: '📋 <b>ข้อความแจ้งเตือน</b> — สร้างข้อความรายชื่อครูที่ยังไม่ส่ง → คัดลอกไปวางในกลุ่ม LINE หรือกดแชร์ไป LINE',
+  logs: '🧾 <b>บันทึกการใช้งาน</b> — ประวัติการทำงานของผู้ดูแล (ปลดล็อก รีเซ็ตรหัส ตั้งค่า ฯลฯ) ตรวจย้อนหลังได้'
+};
+
 function admSwitchTab(tab) {
   ADM.tab = tab;
   $$('[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === tab));
   $$('[data-adm-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.admPane !== tab));
+  const desc = $('#adm-tab-desc');
+  if (desc) desc.innerHTML = ADM_TAB_DESC[tab] || '';
   if (tab === 'daily' && !$('#adm-daily-out').innerHTML) admViewDaily();
   if (tab === 'notify' && !$('#adm-n-text').value) admPreviewReminder();
   if (tab === 'locks') admLoadLocks();
