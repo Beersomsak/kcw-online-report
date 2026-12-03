@@ -240,9 +240,16 @@ function buildOnlineReportData_(dateStr, fullName) {
     const e = byPeriod[t.period];
     const saved = !!e && ['SAVED_DRAFT', 'COMPLETED'].indexOf(clean_(e.Period_Status)) > -1;
     const trip = fieldTripFor_(dateStr, t.classRoom); // FieldTrip.gs (null = วันปกติ)
+    // v1.16 คาบที่นักเรียนไปทัศนศึกษา: แสดงข้อมูลอย่างเดียว ไม่ต้องกรอก → นับว่าบันทึกแล้วเสมอ
+    if (trip) {
+      return {
+        period: t.period, subjectCode: t.subjectCode, subjectName: t.subjectName, classRoom: t.classRoom,
+        trip: trip, saved: true, present: '', absent: '', sick: '', leave: '', mode: '', modes: [], images: [],
+        updatedAt: e ? clean_(e.Updated_At) : ''
+      };
+    }
     return {
-      trip: trip,
-      tripCount: trip && e ? clean_(e.Trip_Count) : '',
+      trip: null,
       period: t.period,
       subjectCode: t.subjectCode,
       subjectName: t.subjectName,
@@ -334,9 +341,8 @@ function saveOnlinePeriods_(p, list) {
       if (!modes.length) throw new Error('กรุณาเลือกรูปแบบการจัดการเรียนการสอนอย่างน้อย 1 แบบ');
       const tt = dayTT.filter(function (t) { return t.period === period; })[0];
       if (!tt) throw new Error('ไม่พบคาบที่ ' + period + ' ในตารางสอนวัน' + dayName);
-      // v1.15 ทัศนศึกษา: มีเฉพาะวัน/ห้องในคิวรถ (FieldTrip.gs) · วันปกติไม่รับค่านี้
-      const trip = fieldTripFor_(p.date, tt.classRoom);
-      counts.trip = trip ? toCount_(x.trip, 'ไปทัศนศึกษา') : '';
+      // v1.16 คาบที่นักเรียนไปทัศนศึกษา ไม่ต้องบันทึก (ระบบบันทึกให้เอง)
+      if (fieldTripFor_(p.date, tt.classRoom)) throw new Error('คาบนี้นักเรียนไปทัศนศึกษา ไม่ต้องกรอกข้อมูล');
       const keep = Array.isArray(x.keepImages) ? x.keepImages.map(String) : [];
       const newImages = Array.isArray(x.newImages) ? x.newImages : [];
       const totalImages = keep.length + newImages.length;
@@ -372,7 +378,6 @@ function saveOnlinePeriods_(p, list) {
   try {
     withLock_(function () {
       const sh = getSheet_(SHEET.ONLINE);
-      if (items.some(function (it) { return it.counts.trip !== ''; })) ensureHeader_(sh, 'Trip_Count');
       const rows = readObjects_(SHEET.ONLINE).filter(function (r) {
         return clean_(r.Report_Date) === p.date && sameName_(r.Full_Name, fullName);
       });
@@ -402,7 +407,6 @@ function saveOnlinePeriods_(p, list) {
           Absent_Count: it.counts.absent,
           Sick_Count: it.counts.sick,
           Leave_Count: it.counts.leave,
-          Trip_Count: it.counts.trip,
           Teaching_Mode: it.modes.join(', '),
           Image_URLs: JSON.stringify(it.finalUrls),
           Period_Status: 'SAVED_DRAFT',
@@ -414,7 +418,11 @@ function saveOnlinePeriods_(p, list) {
         else appends.push(record);
       });
       updates.forEach(function (u) { writeRecord_(sh, u.row, u.record); });
-      appendRecords_(sh, appends);
+      // คาบทัศนศึกษาที่ยังไม่มีแถว → เพิ่มให้อัตโนมัติ (นับเป็นบันทึกแล้วในหน้าติดตาม)
+      const trips = tripRecords_(p.date, fullName, dayTT, rows, reportId, department, ts, 'SAVED_DRAFT', 'DRAFT');
+      if (trips.length) ensureHeader_(sh, 'Trip_Count');
+      appendRecords_(sh, appends.concat(trips));
+      trips.forEach(function (r) { savedPeriods[r.Period] = true; });
       rows.forEach(function (r) {
         if (['SAVED_DRAFT', 'COMPLETED'].indexOf(clean_(r.Period_Status)) > -1) savedPeriods[clean_(r.Period)] = true;
       });
@@ -457,6 +465,14 @@ function submitOnlineReport(dateStr, fullName, token) {
     const rows = readObjects_(SHEET.ONLINE).filter(function (r) {
       return clean_(r.Report_Date) === dateStr && sameName_(r.Full_Name, data.fullName);
     });
+    // v1.16 คาบทัศนศึกษาที่ยังไม่มีแถว (เช่น ทั้งวันมีแต่คาบทัศนศึกษา) → เพิ่มก่อนปิดรายงาน
+    const trips = tripRecords_(dateStr, data.fullName, getTimetableFor_(data.fullName, data.dayName), rows,
+      data.reportId, data.department, nowStr_(), 'COMPLETED', 'COMPLETED');
+    if (trips.length) {
+      ensureHeader_(sh, 'Trip_Count');
+      trips.forEach(function (r) { r.PDF_URL = pdfUrl; });
+      appendRecords_(sh, trips);
+    }
     // v1.13 เขียนทีละคอลัมน์ (4 ครั้ง) แทนทีละแถว
     patchRows_(sh, rows.map(function (r) { return r._row; }), {
       Period_Status: 'COMPLETED', Report_Status: 'COMPLETED', PDF_URL: pdfUrl, Updated_At: nowStr_()
@@ -812,6 +828,23 @@ function appendRecords_(sh, records) {
   range.setNumberFormats(formats).setValues(values);
   clearReadMemo_(sh.getName());
   if (sh.getName() === SHEET.TIMETABLE) clearTimetableCache_();
+}
+
+/** v1.16 แถวของคาบที่นักเรียนไปทัศนศึกษา (ไม่มีข้อมูลให้กรอก · เก็บจำนวนที่ไปใน Trip_Count) */
+function tripRecords_(dateStr, fullName, dayTT, existingRows, reportId, department, ts, periodStatus, reportStatus) {
+  const have = {};
+  (existingRows || []).forEach(function (r) { have[clean_(r.Period)] = true; });
+  return dayTT.map(function (t) {
+    const trip = fieldTripFor_(dateStr, t.classRoom);
+    if (!trip || have[t.period]) return null;
+    return {
+      Report_ID: reportId, Report_Date: dateStr, Department: department, Full_Name: fullName, Period: t.period,
+      Subject_Code: t.subjectCode, Subject_Name: t.subjectName, Class_Room: t.classRoom,
+      Present_Count: '', Absent_Count: '', Sick_Count: '', Leave_Count: '',
+      Teaching_Mode: '', Image_URLs: '[]', Trip_Count: trip.students,
+      Period_Status: periodStatus, Report_Status: reportStatus, PDF_URL: '', Updated_At: ts
+    };
+  }).filter(Boolean);
 }
 
 /** v1.15 เพิ่มหัวคอลัมน์ท้ายชีตถ้ายังไม่มี (ชีตเดิมก่อนอัปเดต ไม่ต้องรัน setupDatabase) */

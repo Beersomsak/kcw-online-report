@@ -104,6 +104,7 @@
   .badge.amber { background: var(--gold-100); color: #9a6700; }
   .badge.blue { background: var(--navy-100); color: var(--navy-700); }
   .badge.purple { background: var(--violet-100); color: var(--violet-600); }
+  .badge.sky { background: #e0f2fe; color: #0369a1; }
 
   /* ===== Progress ===== */
   .progress-track { width: 100%; height: .8rem; background: #e9ecf5; border-radius: 999px; overflow: hidden; }
@@ -234,8 +235,7 @@
   .trip-banner .tt { font-weight: 700; font-family: Prompt, Sarabun, sans-serif; }
   .trip-banner .tdesc { font-size: .88rem; }
   .trip-banner .tn { font-size: .76rem; color: #0369a1; margin-top: .15rem; }
-  .count-box.trip_n { background: #e0f2fe; }
-  .count-box.trip_n .lbl { color: #0369a1; }
+  .period-card.trip-card { border-left: 4px solid #0ea5e9; background: linear-gradient(180deg, #f0f9ff, #fff 60%); }
   .pin-wrap { position: relative; max-width: 14rem; margin: .5rem auto; }
   .pin-wrap .pin-input { margin: 0 auto !important; padding-right: 2.8rem !important; padding-left: 2.8rem !important; }
   .pin-eye { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); width: 2.3rem; height: 2.3rem; border-radius: .6rem;

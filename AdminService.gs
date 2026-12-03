@@ -158,12 +158,13 @@ function buildDailySummary_(dateStr) {
     if (clean_(r.Report_Date) !== dateStr || clean_(r.Report_Status) !== 'COMPLETED') return;
     const g = depts[clean_(r.Department)];
     const add = function (k, v) { totals[k] += v; if (g) g[k] += v; };
+    // v1.16 คาบที่นักเรียนไปทัศนศึกษา: ไม่มีการสอน → นับแยก ไม่รวมคาบ/นักเรียน/รูปแบบ
+    if (!clean_(r.Teaching_Mode) && Number(r.Trip_Count) > 0) { totals.trip += Number(r.Trip_Count); return; }
     add('periods', 1);
     add('present', Number(r.Present_Count) || 0);
     add('absent', Number(r.Absent_Count) || 0);
     add('sick', Number(r.Sick_Count) || 0);
     add('leave', Number(r.Leave_Count) || 0);
-    totals.trip += Number(r.Trip_Count) || 0; // v1.15 นักเรียนไปทัศนศึกษา (คน-คาบ)
     normalizeModes_(r.Teaching_Mode).forEach(function (m) { modes[m] = (modes[m] || 0) + 1; }); // 1 คาบนับได้หลายรูปแบบ
   });
 
