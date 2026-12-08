@@ -247,8 +247,7 @@ async function logout() {
   }
   clearAuth();
   if (S.online) { S.online.periods.forEach(p => { p.dirty = false; }); }
-  resetOnlineResult();
-  if ($('#on-teacher')) $('#on-teacher').value = '';
+  if ($('#on-teacher')) showLoggedOut();
   toast.fire({ icon: 'success', title: 'ออกจากระบบแล้ว' });
 }
 
@@ -469,19 +468,33 @@ function initOnlineForm() {
     try { if (localStorage.getItem('kcw_guide_closed') === '1') guide.open = false; } catch (e) { /* ignore */ }
     guide.addEventListener('toggle', () => { try { localStorage.setItem('kcw_guide_closed', guide.open ? '0' : '1'); } catch (e) { /* ignore */ } });
   }
-  fillOnlineDates();
   fillSelect($('#on-dept'), S.init.departments, '-- เลือกกลุ่มสาระฯ --');
   fillSelect($('#on-teacher'), [], '-- เลือกกลุ่มสาระฯ ก่อน --');
 
-  $('#on-date').addEventListener('change', () => tryLoadOnline());
+  // v1.18 ขั้นตอน: กลุ่มสาระ → ชื่อ → เข้าสู่ระบบ (ตั้ง/ใส่รหัส) → จึงเลือกวันที่ได้
   $('#on-dept').addEventListener('change', () => {
     const dept = $('#on-dept').value;
     fillSelect($('#on-teacher'), dept ? teachersOf(dept) : [], dept ? '-- เลือกชื่อครู --' : '-- เลือกกลุ่มสาระฯ ก่อน --');
     $('#on-teacher').disabled = !dept;
-    fillOnlineDates();
-    resetOnlineResult();
+    $('#on-login').disabled = true;
   });
-  $('#on-teacher').addEventListener('change', () => { fillOnlineDates(); tryLoadOnline(); });
+  $('#on-teacher').addEventListener('change', () => {
+    $('#on-login').disabled = !$('#on-teacher').value;
+    if ($('#on-teacher').value) teacherLogin();
+  });
+  $('#on-login').addEventListener('click', teacherLogin);
+  $('#on-switch').addEventListener('click', logout);
+  $('#on-date').addEventListener('change', () => tryLoadOnline());
+
+  // เคยเข้าสู่ระบบไว้แล้ว (ยังไม่หมดอายุ) → ข้ามขั้นที่ 1
+  const t = AUTH && AUTH.expiresAt > Date.now() + 60000 ? S.init.teachers.find(x => sameName(x.name, AUTH.name)) : null;
+  if (t) {
+    $('#on-dept').value = t.dept;
+    fillSelect($('#on-teacher'), teachersOf(t.dept), '-- เลือกชื่อครู --', t.name);
+    showLoggedIn(true);
+  } else {
+    showLoggedOut();
+  }
   $('#on-submit').addEventListener('click', submitOnline);
   $('#on-saveall').addEventListener('click', saveAll);
 
@@ -535,6 +548,36 @@ function initOnlineForm() {
   });
 }
 
+/** ขั้นที่ 1: ยืนยันตัวตนครูที่เลือก (ครั้งแรก = ตั้งรหัส) */
+async function teacherLogin() {
+  const name = $('#on-teacher').value;
+  if (!name) return;
+  const token = await ensureAuth(name);
+  if (!token) return; // ยกเลิก/รหัสผิด → อยู่ขั้นที่ 1 กด "เข้าสู่ระบบ" ใหม่ได้
+  showLoggedIn(true);
+}
+
+/** แสดงสถานะเข้าสู่ระบบแล้ว + เปิดขั้นที่ 2 (เลือกวันที่) */
+function showLoggedIn(autoLoad) {
+  const name = $('#on-teacher').value;
+  $('#on-login-form').classList.add('hidden');
+  $('#on-who').classList.remove('hidden');
+  $('#on-who-name').textContent = name;
+  $('#on-who-dept').textContent = 'กลุ่มสาระการเรียนรู้' + ($('#on-dept').value || '-') + ' · เข้าสู่ระบบแล้ว';
+  $('#on-date-card').classList.remove('hidden');
+  fillOnlineDates();
+  if (autoLoad && $('#on-date').value) tryLoadOnline();
+}
+
+function showLoggedOut() {
+  $('#on-login-form').classList.remove('hidden');
+  $('#on-who').classList.add('hidden');
+  $('#on-date-card').classList.add('hidden');
+  $('#on-teacher').value = '';
+  $('#on-login').disabled = true;
+  resetOnlineResult();
+}
+
 function resetOnlineResult() {
   S.online = null;
   $('#on-result').classList.add('hidden');
@@ -564,7 +607,7 @@ async function loadOnline(date, teacher) {
     renderOnline();
   } catch (e) {
     resetOnlineResult();
-    if (errMsg(e) === 'CANCEL') $('#on-teacher').value = '';
+    if (errMsg(e) === 'CANCEL' && !currentToken(teacher)) showLoggedOut(); // หมดเวลาแล้วไม่ใส่รหัสใหม่ → กลับขั้นที่ 1
     alertError(e);
   }
 }
@@ -1003,7 +1046,12 @@ function renderReports() {
 async function continueOnline(it) {
   switchPage('record');
   const dept = it.department || (S.init.teachers.find(t => t.name === it.fullName) || {}).dept || '';
-  $('#on-date').value = it.date;
+  // เข้าสู่ระบบอยู่กับครูคนอื่น → ต้องออกก่อน
+  if (AUTH && !sameName(AUTH.name, it.fullName) && currentToken(AUTH.name)) {
+    if (hasUnsaved()) return alertWarn(`กำลังเข้าสู่ระบบในชื่อ ${esc(AUTH.name)} และมีข้อมูลที่ยังไม่บันทึก · กรุณาบันทึก หรือกด “เปลี่ยนผู้ใช้ / ออก” ก่อน`, 'เข้าสู่ระบบอยู่กับครูคนอื่น');
+    clearAuth();
+    showLoggedOut();
+  }
   $('#on-dept').value = dept;
   fillSelect($('#on-teacher'), dept ? teachersOf(dept) : [], '-- เลือกชื่อครู --', it.fullName);
   if (!$('#on-teacher').value) {
@@ -1011,6 +1059,9 @@ async function continueOnline(it) {
     $('#on-teacher').insertAdjacentHTML('beforeend', `<option value="${esc(it.fullName)}" selected>${esc(it.fullName)}</option>`);
   }
   $('#on-teacher').disabled = false;
+  if (!currentToken(it.fullName) && !(await ensureAuth(it.fullName))) return; // ขั้นที่ 1 ก่อนเสมอ
+  showLoggedIn(false);
+  $('#on-date').value = it.date;
   await loadOnline(it.date, it.fullName);
   $('#on-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

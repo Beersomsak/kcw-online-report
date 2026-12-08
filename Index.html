@@ -92,7 +92,8 @@
           <div class="guide-body">
             <p class="guide-note">ครูทุกท่านรายงานการจัดการเรียนการสอนออนไลน์ <b>ทุกวันที่มีคาบสอน</b> ช่วง 9–21 ธ.ค. 2569 · รายงาน <b>วันนี้</b> หรือ <b>ย้อนหลัง</b> (กรณีลืม) ได้ · รายงานล่วงหน้าไม่ได้</p>
             <ol class="guide-steps">
-              <li><b>เลือกวันที่ → กลุ่มสาระฯ → ชื่อครู</b><span>ครั้งแรกให้ตั้งรหัส 4–6 หลัก · ครั้งต่อไปใส่รหัสเดิม (กด 👁 ดูเลขที่พิมพ์ได้)</span></li>
+              <li><b>เข้าสู่ระบบ: เลือกกลุ่มสาระฯ → ชื่อครู → ใส่รหัส</b><span>ครั้งแรกให้ตั้งรหัส 4–6 หลัก · ครั้งต่อไปใส่รหัสเดิม (กด 👁 ดูเลขที่พิมพ์ได้)</span></li>
+              <li><b>เลือกวันที่รายงาน</b><span>ระบบเลือกวันนี้ให้ก่อน · เลือกวันย้อนหลังได้ถ้าลืมรายงาน</span></li>
               <li><b>ระบบแสดงคาบสอนของวันนั้นตามตารางสอน</b><span>ถ้าคาบไม่ตรงความจริง แจ้งผู้ดูแลระบบ</span></li>
               <li><b>กรอกทุกคาบ</b><span>จำนวนนักเรียน มาเรียน/ขาด/ป่วย/กิจ · เลือกรูปแบบการสอน (ได้หลายแบบ) · แนบรูป 2–3 รูป</span></li>
               <li><b>กด “💾 บันทึกทุกคาบ”</b> (แถบล่างจอ) ครั้งเดียว<span>หรือ “บันทึกคาบนี้ไว้ก่อน” ทีละคาบ ถ้ากรอกไม่ครบในรอบเดียว — ข้อมูลที่บันทึกแล้วกลับมากรอกต่อได้</span></li>
@@ -106,20 +107,16 @@
           </div>
         </details>
 
-        <div class="card p-4 sm:p-6 fade-in">
+        <!-- v1.18 ขั้นที่ 1: เข้าสู่ระบบ (กลุ่มสาระ → ชื่อ → ตั้ง/ใส่รหัส) -->
+        <div class="card p-4 sm:p-6 fade-in" id="on-login-card">
           <div class="section-head">
             <span class="step-no">1</span>
             <div>
-              <h2 class="section-title">ข้อมูลผู้รายงาน · สอนออนไลน์</h2>
-              <p class="section-sub">เลือกวันที่และชื่อครู ระบบจะดึงคาบสอนจากตารางสอนให้อัตโนมัติ</p>
+              <h2 class="section-title">เข้าสู่ระบบครู</h2>
+              <p class="section-sub">เลือกกลุ่มสาระและชื่อ แล้วใส่รหัส · ครั้งแรกระบบจะให้ตั้งรหัส 4–6 หลัก</p>
             </div>
           </div>
-          <div class="grid md:grid-cols-3 gap-3 mt-4">
-            <label class="field">
-              <span class="field-label">วันที่รายงาน <b class="text-red-500">*</b></span>
-              <select id="on-date" class="input"></select>
-              <span id="on-date-hint" class="text-xs text-slate-500 mt-1"></span>
-            </label>
+          <div id="on-login-form" class="login-grid mt-4">
             <label class="field">
               <span class="field-label">กลุ่มสาระการเรียนรู้ <b class="text-red-500">*</b></span>
               <select id="on-dept" class="input"></select>
@@ -128,14 +125,42 @@
               <span class="field-label">ชื่อ-นามสกุลครู <b class="text-red-500">*</b></span>
               <select id="on-teacher" class="input" disabled></select>
             </label>
+            <div class="field">
+              <span class="field-label hidden md:block">&nbsp;</span>
+              <button type="button" id="on-login" class="btn-primary btn-login" disabled>🔐 เข้าสู่ระบบ</button>
+            </div>
           </div>
+          <div id="on-who" class="who-box hidden mt-4">
+            <div class="who-ico">👤</div>
+            <div class="min-w-0 flex-1">
+              <div class="who-name" id="on-who-name"></div>
+              <div class="who-sub" id="on-who-dept"></div>
+            </div>
+            <button type="button" id="on-switch" class="btn-sm gray">เปลี่ยนผู้ใช้ / ออก</button>
+          </div>
+        </div>
+
+        <!-- ขั้นที่ 2: เลือกวันที่ (แสดงหลังเข้าสู่ระบบแล้ว) -->
+        <div class="card p-4 sm:p-6 fade-in hidden" id="on-date-card">
+          <div class="section-head">
+            <span class="step-no">2</span>
+            <div>
+              <h2 class="section-title">เลือกวันที่รายงาน</h2>
+              <p class="section-sub">ระบบจะดึงคาบสอนของวันนั้นจากตารางสอนให้อัตโนมัติ</p>
+            </div>
+          </div>
+          <label class="field mt-4 md:max-w-md">
+            <span class="field-label">วันที่รายงาน <b class="text-red-500">*</b></span>
+            <select id="on-date" class="input"></select>
+            <span id="on-date-hint" class="text-xs text-slate-500 mt-1"></span>
+          </label>
         </div>
 
         <div id="on-result" class="hidden space-y-5">
           <div class="card p-4 sm:p-6 fade-in">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="section-head">
-                <span class="step-no">2</span>
+                <span class="step-no">3</span>
                 <div>
                   <h2 class="section-title">บันทึกข้อมูลรายคาบ</h2>
                   <p id="on-day-label" class="text-sm font-semibold text-brand-700"></p>
@@ -335,8 +360,9 @@
       <div id="help-steps" class="card p-4 sm:p-6 help-sec">
         <h3><span class="num">2</span>ขั้นตอนการบันทึกรายงาน</h3>
         <ol class="guide-steps big">
-          <li><b>เปิดเมนู “บันทึกรายงาน”</b><span>เลือก <b>วันที่รายงาน</b> (ระบบเลือกวันนี้ให้) → <b>กลุ่มสาระฯ</b> → <b>ชื่อ-นามสกุลครู</b></span></li>
-          <li><b>ยืนยันตัวตน</b><span>ครั้งแรก: ตั้งรหัสตัวเลข 4–6 หลัก 2 ช่องให้ตรงกัน (ห้ามรหัสง่าย เช่น 1111, 1234) · ครั้งต่อไป: ใส่รหัสเดิม · กด 👁 ดูตัวเลขที่พิมพ์ได้ · รหัสใช้ได้ 8 ชั่วโมงหรือจนปิดเว็บ</span></li>
+          <li><b>เปิดเมนู “บันทึกรายงาน” แล้วเข้าสู่ระบบ</b><span>เลือก <b>กลุ่มสาระฯ</b> → <b>ชื่อ-นามสกุลครู</b> → ระบบขึ้นหน้าต่างใส่รหัสทันที (หรือกด “🔐 เข้าสู่ระบบ”)</span></li>
+          <li><b>ตั้ง/ใส่รหัส</b><span>ครั้งแรก: ตั้งรหัสตัวเลข 4–6 หลัก 2 ช่องให้ตรงกัน (ห้ามรหัสง่าย เช่น 1111, 1234) · ครั้งต่อไป: ใส่รหัสเดิม · กด 👁 ดูตัวเลขที่พิมพ์ได้ · รหัสใช้ได้ 8 ชั่วโมงหรือจนปิดเว็บ</span></li>
+          <li><b>เลือกวันที่รายงาน</b><span>เมนูวันที่แสดงหลังเข้าสู่ระบบแล้ว · ระบบเลือกวันนี้ให้ · เปลี่ยนเป็นวันย้อนหลังได้ (กรณีลืมรายงาน) · เปลี่ยนครูกด “เปลี่ยนผู้ใช้ / ออก”</span></li>
           <li><b>ตรวจคาบสอน</b><span>ระบบแสดงการ์ดทุกคาบของวันนั้น (รหัสวิชา ชื่อวิชา ชั้น) ตามตารางสอนของโรงเรียน</span></li>
           <li><b>กรอกข้อมูลแต่ละคาบ</b><span>① จำนวนนักเรียน 4 ช่อง (ไม่มีให้ใส่ 0) ② เลือกรูปแบบการสอน เลือกได้หลายแบบ ③ กด “＋ เพิ่มรูป” ถ่ายหรือเลือกรูป 2–3 รูป (ระบบย่อขนาดให้เอง) · กด ✕ ลบรูปที่เลือกผิด</span></li>
           <li><b>บันทึก</b><span><b>แบบรอบเดียว:</b> กรอกครบทุกคาบ แล้วกด <b>“💾 บันทึกทุกคาบ”</b> ที่แถบล่างจอ<br><b>แบบทีละคาบ:</b> กด <b>“บันทึกคาบนี้ไว้ก่อน”</b> ใต้การ์ดแต่ละคาบ แล้วค่อยกลับมากรอกคาบที่เหลือ<br>การ์ดที่บันทึกแล้วขึ้น <span class="badge green">✔ กรอกแล้ว</span> · ยังไม่บันทึกขึ้น <span class="badge amber">✎ ยังไม่บันทึก</span></span></li>
