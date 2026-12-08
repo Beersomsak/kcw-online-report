@@ -90,6 +90,14 @@ web_head = '\n'.join([
     '  <meta name="referrer" content="strict-origin-when-cross-origin">',
 ])
 
+# GAS HtmlService ตัด // ในสตริงของ inline script ทิ้งเหมือน comment → สคริปต์ทั้งไฟล์พังบน GAS (แต่ GitHub ใช้ได้)
+for name in ('Admin.html', 'JavaScript.html'):
+    for n, line in enumerate(read(name).splitlines(), 1):
+        if line.lstrip().startswith(('//', '*', '/*')):
+            continue
+        if re.search(r'''['"`][^'"`]*://''', line):
+            raise SystemExit(f'{name}:{n}: string contains "//" (breaks on GAS) - write it as :\\/\\/ instead')
+
 html = read('Index.html')
 html = html.replace('  <base target="_top">\n', '')
 html = html.replace('<!--WEB_HEAD-->', web_head)

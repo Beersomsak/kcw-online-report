@@ -44,7 +44,7 @@ async function api(fn, ...args) {
         return await apiOnce(fn, args);
       } catch (e) {
         if (!isBusyError(e) || i >= API_RETRY_DELAYS.length) throw e;
-        setLoadingNote(`มีผู้ใช้งานพร้อมกันจำนวนมาก กำลังเข้าคิว... (ลองใหม่ครั้งที่ ${i + 1}/${API_RETRY_DELAYS.length}) กรุณาอย่าปิดหน้านี้`);
+        setLoadingNote(`มีผู้ใช้งานพร้อมกันจำนวนมาก กำลังเข้าคิว... (ลองใหม่ครั้งที่ ${i + 1}/${API_RETRY_DELAYS.length})`);
         // สุ่มเหลื่อมเวลา ไม่ให้ทุกเครื่องกลับมาพร้อมกัน
         await new Promise(r => setTimeout(r, API_RETRY_DELAYS[i] + Math.floor(Math.random() * 1500)));
       }

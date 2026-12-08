@@ -1,5 +1,5 @@
 # คู่มือติดตั้งและใช้งาน: ระบบรายงานการจัดการเรียนการสอนออนไลน์
-### ระหว่างวันที่ 9–21 ธันวาคม 2569 · โรงเรียนกุดชุมวิทยาคม · เวอร์ชัน 1.17
+### ระหว่างวันที่ 9–21 ธันวาคม 2569 · โรงเรียนกุดชุมวิทยาคม · เวอร์ชัน 1.17.1
 
 | | ลิงก์ |
 |---|---|
@@ -243,6 +243,12 @@ ROOT/
 
 > กด **New deployment** จะได้ URL ใหม่ → ต้องแก้ `docs/config.js` ด้วย
 
+### อัปเดตเป็น v1.17.1 (แก้ปุ่มผู้ดูแลกดไม่ได้เมื่อเข้าผ่าน GAS)
+1. วางทับ `Admin` และ `JavaScript` (ถ้ายังไม่ได้ลง v1.17 ให้วางไฟล์ของ v1.17 ด้วย: `Code.gs` `Api.gs` `AdminService.gs` `Stylesheet`)
+2. Deploy **New version**
+
+**สาเหตุ**: Apps Script (HtmlService) ตัดข้อความหลัง `//` ใน URL `https://line.me/...` ของปุ่มแชร์ LINE เหมือนเป็น comment → สคริปต์หน้าผู้ดูแลทั้งไฟล์ error → ปุ่มกดไม่ติด (GitHub Pages ไม่โดน เพราะไม่ผ่าน HtmlService) · แก้เป็น `https:\/\/` และ `tools/build_web.py` จะหยุด build ถ้ามีสตริงแบบนี้อีก
+
 ### อัปเดตเป็น v1.17 (รองรับครูใช้งานพร้อมกันจำนวนมาก)
 1. วางทับ `Code.gs` `Api.gs` `AdminService.gs` `JavaScript` `Stylesheet`
 2. Deploy **New version**
@@ -374,6 +380,7 @@ ROOT/
 
 | เวอร์ชัน | เปลี่ยนแปลง | ไฟล์ที่ต้องวางทับใน Apps Script |
 |---|---|---|
+| **1.17.1** | แก้ปุ่ม "เข้าสู่ระบบผู้ดูแล" กดไม่ได้เมื่อเปิดผ่าน GAS (URL มี `//` ถูก HtmlService ตัด) · build กันซ้ำ · ข้อความเข้าคิวกระชับขึ้น | `Admin` `JavaScript` |
 | **1.17** | รองรับครูกดพร้อมกันจำนวนมาก: หน้าเว็บลองใหม่อัตโนมัติ + แจ้งเข้าคิว · Lock สั้นลง (อ่านเฉพาะแถวที่ใช้) · รอคิว 90 วิ · ข้อความ error ชัดขึ้น | `Code.gs` `Api.gs` `AdminService.gs` `JavaScript` `Stylesheet` |
 | **1.16** | คาบทัศนศึกษา = **แสดงข้อมูลอย่างเดียว** (ไม่ต้องกรอกจำนวน/รูปแบบ/รูป) · นับครบอัตโนมัติ · PDF แถวเดียว "นักเรียนไปทัศนศึกษา N คน" | `Code.gs` `PdfService.gs` `AdminService.gs` `PdfTemplate_Online` `PdfTemplate_Daily` `Index` `JavaScript` `Stylesheet` `Admin` |
 | **1.15** | **นักเรียนไปทัศนศึกษา ปีการศึกษา 2569**: แถบแจ้ง + ช่องจำนวน เฉพาะห้อง/วันตามคิวรถ (คำสั่งที่ 444/2569) · PDF/สรุปรายวันแยกยอดทัศนศึกษา | เพิ่ม `FieldTrip.gs` · `Code.gs` `PdfService.gs` `AdminService.gs` `PdfTemplate_Online` `PdfTemplate_Daily` `Index` `JavaScript` `Stylesheet` `Admin` |

@@ -864,7 +864,8 @@ function admShareLine() {
   const text = $('#adm-n-text').value.trim();
   if (!text) return toast.fire({ icon: 'warning', title: 'ยังไม่มีข้อความ · กด "สร้างข้อความใหม่" ก่อน' });
   admCopyText(text);
-  window.open('https://line.me/R/share?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  // URL ห้ามมี double-slash ติดกันในสตริง: GAS HtmlService ตัดเป็น comment ทำให้สคริปต์ทั้งไฟล์พัง (ปุ่มผู้ดูแลกดไม่ได้)
+  window.open('https:\/\/line.me/R/share?text=' + encodeURIComponent(text), '_blank', 'noopener');
 }
 
 // ---------- บันทึกการใช้งาน ----------
@@ -1027,7 +1028,7 @@ function admBind() {
     </div>
   </div>
 
-  <script src="config.js?v=b65471936f"></script>
-  <script src="assets/app.js?v=b65471936f"></script>
+  <script src="config.js?v=42fc1752ed"></script>
+  <script src="assets/app.js?v=42fc1752ed"></script>
 </body>
 </html>
