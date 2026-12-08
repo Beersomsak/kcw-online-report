@@ -230,9 +230,7 @@ function buildOnlineReportData_(dateStr, fullName) {
 
   const dayName = thaiDayName_(dateStr);
   const timetable = getTimetableFor_(fullName, dayName);
-  const existing = readObjects_(SHEET.ONLINE).filter(function (r) {
-    return clean_(r.Report_Date) === dateStr && sameName_(r.Full_Name, fullName);
-  });
+  const existing = readTeacherDayRows_(getSheet_(SHEET.ONLINE), dateStr, fullName);
   const byPeriod = {};
   existing.forEach(function (r) { byPeriod[clean_(r.Period)] = r; });
 
@@ -378,9 +376,7 @@ function saveOnlinePeriods_(p, list) {
   try {
     withLock_(function () {
       const sh = getSheet_(SHEET.ONLINE);
-      const rows = readObjects_(SHEET.ONLINE).filter(function (r) {
-        return clean_(r.Report_Date) === p.date && sameName_(r.Full_Name, fullName);
-      });
+      const rows = readTeacherDayRows_(sh, p.date, fullName); // v1.17 อ่านเฉพาะแถวของครู/วันนี้ (lock สั้นลง)
       if (rows.some(function (r) { return clean_(r.Report_Status) === 'COMPLETED'; })) {
         throw new Error('รายงานวันนี้ถูกส่งฉบับสมบูรณ์แล้ว ไม่สามารถแก้ไขได้');
       }
@@ -462,9 +458,7 @@ function submitOnlineReport(dateStr, fullName, token) {
 
   withLock_(function () {
     const sh = getSheet_(SHEET.ONLINE);
-    const rows = readObjects_(SHEET.ONLINE).filter(function (r) {
-      return clean_(r.Report_Date) === dateStr && sameName_(r.Full_Name, data.fullName);
-    });
+    const rows = readTeacherDayRows_(sh, dateStr, data.fullName);
     // v1.16 คาบทัศนศึกษาที่ยังไม่มีแถว (เช่น ทั้งวันมีแต่คาบทัศนศึกษา) → เพิ่มก่อนปิดรายงาน
     const trips = tripRecords_(dateStr, data.fullName, getTimetableFor_(data.fullName, data.dayName), rows,
       data.reportId, data.department, nowStr_(), 'COMPLETED', 'COMPLETED');
@@ -879,9 +873,47 @@ function patchRows_(sh, rowNums, patch) {
   clearReadMemo_(sh.getName());
 }
 
+/**
+ * v1.17 อ่านเฉพาะแถวของครู 1 คน 1 วัน จากชีตรายงาน
+ * อ่าน 2 คอลัมน์ (วันที่/ชื่อ) เพื่อหาแถว แล้วอ่านเฉพาะช่วงแถวที่เจอ → เร็วแม้ชีตมีหลายพันแถว
+ * คืนรูปแบบเดียวกับ readObjects_ (มี _row)
+ */
+function readTeacherDayRows_(sh, dateStr, fullName) {
+  const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return [];
+  const headers = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  const cDate = headers.indexOf('Report_Date'), cName = headers.indexOf('Full_Name');
+  if (cDate < 0 || cName < 0) {
+    return readObjectsRaw_(sh.getName()).filter(function (r) {
+      return clean_(r.Report_Date) === dateStr && sameName_(r.Full_Name, fullName);
+    });
+  }
+  const n = lastRow - 1;
+  const dates = sh.getRange(2, cDate + 1, n, 1).getDisplayValues();
+  const names = sh.getRange(2, cName + 1, n, 1).getDisplayValues();
+  const hit = [];
+  for (let i = 0; i < n; i++) {
+    if (clean_(dates[i][0]) === dateStr && sameName_(names[i][0], fullName)) hit.push(i + 2);
+  }
+  if (!hit.length) return [];
+  const top = hit[0], bottom = hit[hit.length - 1];
+  // แถวอยู่ใกล้กัน → อ่านเป็นก้อนเดียว · อยู่ห่างกันมาก (บันทึกคนละเวลา) → อ่านทีละแถว (ปกติไม่เกิน ~10 แถว)
+  const near = bottom - top + 1 <= 200 || hit.length > 20;
+  const block = near ? sh.getRange(top, 1, bottom - top + 1, lastCol).getDisplayValues() : null;
+  return hit.map(function (r) {
+    const row = near ? block[r - top] : sh.getRange(r, 1, 1, lastCol).getDisplayValues()[0];
+    const o = { _row: r };
+    headers.forEach(function (h, j) { if (h) o[h] = row[j]; });
+    return o;
+  });
+}
+
+const LOCK_WAIT_MS = 90000; // v1.17 รอคิวเขียนชีตได้นานขึ้น (เดิม 30 วิ) · ยังต่ำกว่าเวลารอของหน้าเว็บ 180 วิ
+const BUSY_MSG = 'BUSY: ระบบมีผู้ใช้งานพร้อมกันจำนวนมาก กรุณาลองใหม่อีกครั้ง';
+
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) throw new Error('ระบบกำลังมีผู้ใช้งานจำนวนมาก กรุณาลองใหม่อีกครั้ง');
+  if (!lock.tryLock(LOCK_WAIT_MS)) throw new Error(BUSY_MSG);
   try {
     const result = fn();
     SpreadsheetApp.flush();

@@ -83,9 +83,7 @@ function adminUnlockOnline(token, dateStr, fullName, reason) {
   let pdfUrl = '', count = 0;
   withLock_(function () {
     const sh = getSheet_(SHEET.ONLINE);
-    const rows = readObjects_(SHEET.ONLINE).filter(function (r) {
-      return clean_(r.Report_Date) === dateStr && sameName_(r.Full_Name, fullName);
-    });
+    const rows = readTeacherDayRows_(sh, dateStr, fullName);
     if (!rows.length) throw new Error('ไม่พบรายงานของ ' + fullName + ' วันที่ ' + dateStr);
     const ts = nowStr_();
     rows.forEach(function (r) {

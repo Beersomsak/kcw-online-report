@@ -37,7 +37,12 @@ function handleApi_(body) {
     const args = Array.isArray(body.args) ? body.args : [];
     out = { ok: true, result: f.apply(null, args) };
   } catch (err) {
-    out = { ok: false, error: String((err && err.message) || err) };
+    let msg = String((err && err.message) || err);
+    // v1.17 โควตา/บริการ Google ไม่ว่างชั่วคราว → ติดป้าย BUSY ให้หน้าเว็บลองใหม่อัตโนมัติ
+    if (!/^BUSY:/.test(msg) && /too many|simultaneous|invoked too many|timed out|try again later|rate limit|Service Spreadsheets|Service error|Lock/i.test(msg)) {
+      msg = BUSY_MSG;
+    }
+    out = { ok: false, error: msg };
   }
   return ContentService.createTextOutput(JSON.stringify(out === undefined ? { ok: true } : out))
     .setMimeType(ContentService.MimeType.JSON);

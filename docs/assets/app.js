@@ -28,12 +28,40 @@ function esc(s) {
 const HAS_GAS = !!(window.google && google.script && google.script.run);
 const API_TIMEOUT_MS = 180000;
 
-function api(fn, ...args) {
+/**
+ * v1.17 ลองใหม่อัตโนมัติเมื่อเซิร์ฟเวอร์ไม่ว่าง (ครูใช้งานพร้อมกันมาก / โควตา Google ชั่วคราว)
+ * ลองซ้ำเฉพาะ BUSY = คำขอยังไม่ถูกบันทึก → ไม่เกิดข้อมูลซ้ำ
+ */
+const API_RETRY_DELAYS = [2000, 4000, 8000, 12000];
+const BUSY_RE = /too many|simultaneous|rate limit|try again later|quota/i;
+function isBusyError(e) { return /^(Error:\s*|Exception:\s*)*BUSY:/.test((e && e.message) || String(e)); }
+
+async function api(fn, ...args) {
+  try {
+    for (let i = 0; ; i++) {
+      try {
+        return await apiOnce(fn, args);
+      } catch (e) {
+        if (!isBusyError(e) || i >= API_RETRY_DELAYS.length) throw e;
+        setLoadingNote(`มีผู้ใช้งานพร้อมกันจำนวนมาก กำลังเข้าคิว... (ลองใหม่ครั้งที่ ${i + 1}/${API_RETRY_DELAYS.length}) กรุณาอย่าปิดหน้านี้`);
+        // สุ่มเหลื่อมเวลา ไม่ให้ทุกเครื่องกลับมาพร้อมกัน
+        await new Promise(r => setTimeout(r, API_RETRY_DELAYS[i] + Math.floor(Math.random() * 1500)));
+      }
+    }
+  } finally {
+    setLoadingNote('');
+  }
+}
+
+function apiOnce(fn, args) {
   if (HAS_GAS) {
     return new Promise((resolve, reject) => {
       google.script.run
         .withSuccessHandler(resolve)
-        .withFailureHandler(err => reject(err))[fn](...args);
+        .withFailureHandler(err => {
+          const m = (err && err.message) || String(err);
+          reject(BUSY_RE.test(m) ? new Error('BUSY: ระบบมีผู้ใช้งานพร้อมกันจำนวนมาก กรุณาลองใหม่อีกครั้ง') : err);
+        })[fn](...args);
     });
   }
   return apiFetch(fn, args);
@@ -65,16 +93,18 @@ async function apiFetch(fn, args) {
   } finally {
     if (timer) clearTimeout(timer);
   }
+  // Google ปฏิเสธคำขอก่อนเริ่มทำงาน (เช่น รันพร้อมกันเกินโควตา) → ได้หน้า error แทน JSON → ถือว่าไม่ว่าง ลองใหม่ได้
+  if (res.status === 429 || res.status >= 500) throw new Error('BUSY: ระบบมีผู้ใช้งานพร้อมกันจำนวนมาก กรุณาลองใหม่อีกครั้ง');
   let j;
   try { j = await res.json(); }
-  catch (e) { throw new Error('เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (ตรวจสอบว่า Deploy Web App แบบ "ทุกคน" แล้ว)'); }
+  catch (e) { throw new Error('BUSY: เซิร์ฟเวอร์ไม่ว่างหรือตอบกลับผิดรูปแบบ กรุณาลองใหม่อีกครั้ง (ถ้าเป็นทุกครั้ง ให้ผู้ดูแลตรวจว่า Deploy Web App แบบ "ทุกคน" แล้ว)'); }
   if (!j || !j.ok) throw new Error((j && j.error) || 'เกิดข้อผิดพลาดที่เซิร์ฟเวอร์');
   return j.result;
 }
 
 function errMsg(e) {
   const m = (e && e.message) ? e.message : String(e);
-  return m.replace(/^Exception:\s*/, '').replace(/^Error:\s*/, '');
+  return m.replace(/^Exception:\s*/, '').replace(/^Error:\s*/, '').replace(/^BUSY:\s*/, '');
 }
 
 let loadingCount = 0;
@@ -82,6 +112,19 @@ function showLoading(text) {
   loadingCount++;
   $('#loading-text').textContent = text || 'กำลังโหลด...';
   $('#loading').classList.remove('hidden');
+}
+function setLoadingNote(text) {
+  const box = $('#loading-text');
+  if (!box) return;
+  let n = $('#loading-note');
+  if (!n) {
+    n = document.createElement('div');
+    n.id = 'loading-note';
+    n.className = 'loading-note';
+    box.insertAdjacentElement('afterend', n);
+  }
+  n.textContent = text || '';
+  n.classList.toggle('hidden', !text);
 }
 function hideLoading() {
   loadingCount = Math.max(0, loadingCount - 1);
