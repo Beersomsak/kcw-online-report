@@ -75,10 +75,10 @@
     <!-- ===== ตรวจรูปซ้ำ ===== -->
     <div data-adm-pane="dup" class="hidden space-y-4">
       <div class="card p-4 sm:p-6">
-        <p class="text-sm text-slate-600 mb-3">ค้นหารูปประกอบที่ถูกส่งมากกว่า 1 ครั้ง · ระบบแจ้งให้ตรวจเท่านั้น ไม่ได้ปฏิเสธหรือลบรายงาน</p>
+        <p class="text-sm text-slate-600 mb-3">ค้นหารูปประกอบที่ถูกส่งมากกว่า 1 ครั้ง · ค่าเริ่มต้นแสดงเฉพาะ <b>ครูคนเดิม + ห้องเดิม + คนละวัน</b> (กรณีอื่น เช่น ใบงานเดียวกันหลายห้องในวันเดียวกัน ใช้ได้ปกติ) · แจ้งให้ตรวจเท่านั้น ไม่ลบรายงาน</p>
         <div class="flex flex-wrap items-center gap-3">
           <button id="adm-dup-run" class="btn-primary">🔍 ตรวจรูปซ้ำ</button>
-          <label class="flex items-center gap-2 text-sm cursor-pointer select-none"><input id="adm-dup-pair" type="checkbox" class="w-4 h-4 accent-teal-600"> แสดงรูปที่ใช้ซ้ำในคาบคู่ห้องเดียวกันด้วย</label>
+          <label class="flex items-center gap-2 text-sm cursor-pointer select-none"><input id="adm-dup-pair" type="checkbox" class="w-4 h-4 accent-teal-600"> แสดงกรณีที่อนุญาตด้วย (วันเดียวกัน · ต่างห้อง · ครูต่างคน)</label>
         </div>
       </div>
       <div id="adm-dup-out" class="space-y-3"></div>
@@ -447,13 +447,18 @@ async function admFindDuplicates() {
 
 function admRenderDuplicates() {
   const r = ADM.dup; if (!r) return;
-  const showPair = $('#adm-dup-pair').checked;
-  const list = r.groups.filter(g => showPair || !g.pairClass);
+  const showAll = $('#adm-dup-pair').checked;
+  // v1.21 ผิดเงื่อนไขเฉพาะ: ครูคนเดิม + ห้องเดิม + คนละวัน (วันเดียวกัน/ต่างห้อง ใช้รูปเดียวกันได้)
+  const reused = g => g.items.some((a, i) => g.items.some((b, j) => j > i && a.name === b.name && a.room === b.room && a.date !== b.date));
+  const list = r.groups.map(g => Object.assign({ reused: reused(g) }, g))
+    .filter(g => showAll || g.reused)
+    .sort((a, b) => b.reused - a.reused);
   const head = `<p class="text-sm text-slate-600">ตรวจ ${r.checked} รูป · พบซ้ำ <b>${list.length}</b> กลุ่ม${r.unchecked ? ` · <span class="text-amber-700">ยังตรวจไม่ได้ ${r.unchecked} รูป กดตรวจอีกครั้ง</span>` : ''}${r.truncated ? ' · แสดง 200 กลุ่มแรก' : ''}</p>`;
   $('#adm-dup-out').innerHTML = head + list.map(g => `
     <div class="card p-4">
       <div class="flex flex-wrap gap-2 mb-2">
         <span class="badge ${g.exact ? 'amber' : 'gray'}">${g.exact ? 'ไฟล์เดียวกัน' : 'รูปคล้ายกันมาก (ควรดูด้วยตา)'}</span>
+        ${g.reused ? '<span class="badge red">ครูคนเดิม ห้องเดิม คนละวัน</span>' : ''}
         <span class="badge gray">${g.teachers > 1 ? 'ครูต่างคน' : g.dates > 1 ? 'คนเดียวกัน ต่างวัน' : g.pairClass ? 'คาบคู่ห้องเดียวกัน' : 'คนเดียวกัน วันเดียวกัน'}</span>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
