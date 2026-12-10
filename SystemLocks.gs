@@ -133,7 +133,7 @@ function adminAddLeave(token, name, type, from, to) {
   requireAdmin_(token);
   name = clean_(name);
   if (!findTeacher_(name)) throw new Error('ไม่พบชื่อครู: ' + name);
-  if (!LEAVE_TYPES[type]) throw new Error('กรุณาเลือกประเภทการลา');
+  if (!Object.prototype.hasOwnProperty.call(LEAVE_TYPES, type)) throw new Error('กรุณาเลือกประเภทการลา');
   validateDate_(from);
   validateDate_(to);
   if (from > to) throw new Error('วันเริ่มลาต้องไม่เกินวันสิ้นสุด');
