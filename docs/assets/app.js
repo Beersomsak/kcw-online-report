@@ -358,7 +358,7 @@ function teachersOf(dept) {
   return S.init.teachers.filter(t => t.dept === dept).map(t => t.name);
 }
 
-/** v1.19 วาดลง canvas → {src: dataURL JPEG, dh: ลายนิ้วมือรูป} · คืน null ถ้าเบราว์เซอร์สร้างไม่ได้ */
+/** v1.19 วาดลง canvas → {src: dataURL JPEG, dh/fh: ลายนิ้วมือรูปแบบหยาบ/ละเอียด} · คืน null ถ้าเบราว์เซอร์สร้างไม่ได้ */
 function drawJpeg(img, w, h) {
   const c = document.createElement('canvas');
   try {
@@ -370,7 +370,7 @@ function drawJpeg(img, w, h) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, w, h);
     const out = c.toDataURL('image/jpeg', JPEG_QUALITY);
-    return /^data:image\/jpeg/.test(out) ? { src: out, dh: dHash(c) } : null;
+    return /^data:image\/jpeg/.test(out) ? { src: out, dh: dHash(c, 8), fh: dHash(c, 16) } : null;
   } catch (e) {
     return null;
   } finally {
@@ -378,27 +378,30 @@ function drawJpeg(img, w, h) {
   }
 }
 
-/** v1.19 dHash 64 บิต (hex 16 ตัว): รูปเดียวกันที่ย่อ/บีบอัดใหม่ได้ค่าใกล้กัน ใช้ตรวจรูปซ้ำ */
-function dHash(source) {
+/** v1.19 dHash size×size บิต: รูปเดียวกันที่ย่อ/บีบอัดใหม่ได้ค่าใกล้กัน · 8 = ใช้ในหน้าผู้ดูแล, 16 = ใช้ห้ามส่งรูปซ้ำ (v1.20) */
+function dHash(source, size) {
   try {
     // ย่อเป็นสองจังหวะ ให้ค่าเฉลี่ยของพิกเซลคงที่กว่าการย่อรวดเดียว
     const mid = document.createElement('canvas');
-    mid.width = 72; mid.height = 64;
-    mid.getContext('2d').drawImage(source, 0, 0, 72, 64);
-    const d = mid.getContext('2d').getImageData(0, 0, 72, 64).data;
+    const w = (size + 1) * 8, h = size * 8;
+    mid.width = w; mid.height = h;
+    mid.getContext('2d').drawImage(source, 0, 0, w, h);
+    const d = mid.getContext('2d').getImageData(0, 0, w, h).data;
     mid.width = mid.height = 0;
     const cell = [];
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) {
+    for (let y = 0; y < size; y++) for (let x = 0; x <= size; x++) {
       let sum = 0;
       for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
-        const k = ((y * 8 + j) * 72 + x * 8 + i) * 4;
+        const k = ((y * 8 + j) * w + x * 8 + i) * 4;
         sum += d[k] * 299 + d[k + 1] * 587 + d[k + 2] * 114;
       }
       cell.push(sum);
     }
+    // แบบละเอียด: ต้องสว่างกว่าอย่างน้อย 2 ระดับ พื้นเรียบจะได้ไม่เปลี่ยนค่าตามสัญญาณรบกวนจากการบีบอัด
+    const margin = size > 8 ? 2 * 64 * 1000 : 0;
     let hex = '', n = 0;
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      n = (n << 1) | (cell[y * 9 + x] < cell[y * 9 + x + 1] ? 1 : 0);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      n = (n << 1) | (cell[y * (size + 1) + x + 1] - cell[y * (size + 1) + x] > margin ? 1 : 0);
       if (x % 4 === 3) { hex += n.toString(16); n = 0; }
     }
     return hex;
@@ -580,7 +583,7 @@ function initOnlineForm() {
       if (room <= 0) return;
       const imgs = await pickImages(room);
       if (!imgs.length) return;
-      imgs.forEach(d => p.images.push({ kind: 'new', src: d.src, dh: d.dh }));
+      imgs.forEach(d => p.images.push({ kind: 'new', src: d.src, dh: d.dh, fh: d.fh }));
       markDirty(idx);
       renderPeriodImages(idx);
     } else if (del) {
@@ -878,7 +881,8 @@ function periodPayload(p) {
     modes: p.modes,
     keepImages: p.images.filter(i => i.kind === 'existing').map(i => i.src),
     newImages: p.images.filter(i => i.kind === 'new').map(i => i.src),
-    newHashes: p.images.filter(i => i.kind === 'new').map(i => i.dh || '')
+    newHashes: p.images.filter(i => i.kind === 'new').map(i => i.dh || ''),
+    newFine: p.images.filter(i => i.kind === 'new').map(i => i.fh || '')
   };
 }
 

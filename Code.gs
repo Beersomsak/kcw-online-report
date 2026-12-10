@@ -348,7 +348,8 @@ function saveOnlinePeriods_(p, list) {
         throw new Error('ต้องมีรูปภาพ ' + ONLINE_MIN_IMAGES + '–' + ONLINE_MAX_IMAGES + ' รูป (ปัจจุบัน ' + totalImages + ' รูป)');
       }
       const newHashes = (Array.isArray(x.newHashes) ? x.newHashes : []).map(cleanDHash_);
-      return { period: period, counts: counts, modes: modes, tt: tt, keep: keep, newImages: newImages, newHashes: newHashes };
+      const newFine = (Array.isArray(x.newFine) ? x.newFine : []).map(cleanFineHash_);
+      return { period: period, counts: counts, modes: modes, tt: tt, keep: keep, newImages: newImages, newHashes: newHashes, newFine: newFine };
     } catch (e) {
       throw new Error(pre + String(e.message || e).replace(/^Error:\s*/, ''));
     }
@@ -366,9 +367,14 @@ function saveOnlinePeriods_(p, list) {
   // v1.19 ลายนิ้วมือรูปสำหรับตรวจรูปซ้ำ: m = MD5 ของไฟล์, d = dHash จากเบราว์เซอร์
   items.forEach(function (it) {
     it.newPrints = it.newImages.map(function (b64, i) {
-      return { m: md5Hex_(decodeImage_(b64).bytes), d: it.newHashes[i] || '' };
+      return { m: md5Hex_(decodeImage_(b64).bytes), d: it.newHashes[i] || '', f: it.newFine[i] || '' };
     });
   });
+
+  // v1.20 ห้ามใช้รูปเดิมข้ามวันในห้องเดิม (ตรวจก่อนอัปโหลด)
+  assertPhotosNotReused_(fullName, p.date, items.map(function (it) {
+    return { period: it.period, room: it.tt.classRoom, keep: it.keep, fresh: it.newPrints };
+  }));
   const urls = uploadImagesFast_(jobs, folder);
   items.forEach(function (it) { it.uploaded = []; });
   jobs.forEach(function (j, n) { items[j.item].uploaded.push(urls[n]); });
@@ -463,6 +469,10 @@ function submitOnlineReport(dateStr, fullName, token) {
   if (data.reportStatus === 'COMPLETED' && data.pdf) {
     return { reportId: data.reportId, pdf: data.pdf, already: true };
   }
+  // v1.20 ร่างที่บันทึกไว้ก่อนมีการตรวจ ก็ต้องไม่ใช้รูปจากวันก่อนหน้า
+  assertPhotosNotReused_(data.fullName, dateStr, data.periods.filter(function (x) { return !x.trip; }).map(function (x) {
+    return { period: x.period, room: x.classRoom, keep: x.images, fresh: [] };
+  }));
 
   const pdfFile = createOnlinePdf_(data); // PdfService.gs
   const pdfUrl = pdfLinks_(pdfFile.getId()).view;
@@ -896,15 +906,15 @@ function readTeacherDayRows_(sh, dateStr, fullName) {
   const cDate = headers.indexOf('Report_Date'), cName = headers.indexOf('Full_Name');
   if (cDate < 0 || cName < 0) {
     return readObjectsRaw_(sh.getName()).filter(function (r) {
-      return clean_(r.Report_Date) === dateStr && sameName_(r.Full_Name, fullName);
+      return (!dateStr || clean_(r.Report_Date) === dateStr) && sameName_(r.Full_Name, fullName);
     });
   }
   const n = lastRow - 1;
-  const dates = sh.getRange(2, cDate + 1, n, 1).getDisplayValues();
+  const dates = sh.getRange(2, cDate + 1, n, 1).getDisplayValues(); // dateStr ว่าง = ทุกวันของครูคนนี้
   const names = sh.getRange(2, cName + 1, n, 1).getDisplayValues();
   const hit = [];
   for (let i = 0; i < n; i++) {
-    if (clean_(dates[i][0]) === dateStr && sameName_(names[i][0], fullName)) hit.push(i + 2);
+    if ((!dateStr || clean_(dates[i][0]) === dateStr) && sameName_(names[i][0], fullName)) hit.push(i + 2);
   }
   if (!hit.length) return [];
   const top = hit[0], bottom = hit[hit.length - 1];
@@ -1038,6 +1048,70 @@ function getFolderPath_(parts) {
 function cleanDHash_(v) {
   const s = String(v || '').toLowerCase();
   return /^[0-9a-f]{16}$/.test(s) ? s : '';
+}
+
+function cleanFineHash_(v) {
+  const s = String(v || '').toLowerCase();
+  return /^[0-9a-f]{64}$/.test(s) ? s : '';
+}
+
+// ================== v1.20 ห้ามใช้รูปเดิมข้ามวัน ==================
+const REUSE_FINE_DISTANCE = 3; // บิตที่ต่างได้ จาก 256 บิต (เข้มงวด เพื่อไม่บล็อกรูปที่ถ่ายใหม่)
+
+function hexDistance_(a, b) {
+  let n = 0;
+  for (let i = 0; i < a.length; i++) {
+    for (let v = parseInt(a.charAt(i), 16) ^ parseInt(b.charAt(i), 16); v; v >>= 1) n += v & 1;
+  }
+  return n;
+}
+
+/** รูปเรียบ (จอดำ/กระดาษเปล่า) แยกด้วย dHash ไม่ได้ → เทียบเฉพาะไฟล์ตรงกัน */
+function samePhoto_(a, b) {
+  if (a.m && a.m === b.m) return true;
+  if (!a.f || !b.f) return false;
+  const ones = hexDistance_(a.f, '0000000000000000000000000000000000000000000000000000000000000000');
+  return ones >= 24 && ones <= 232 && hexDistance_(a.f, b.f) <= REUSE_FINE_DISTANCE;
+}
+
+/**
+ * ครูคนเดิม + ห้องเดิม + คนละวัน ใช้รูปเดิม → throw
+ * periods: [{period, room, keep:[url ที่บันทึกไว้ของวันนี้], fresh:[ลายนิ้วมือรูปใหม่]}]
+ * รูปใหม่เทียบกับทุกวันอื่น · รูปที่บันทึกไว้แล้วเทียบเฉพาะวันก่อนหน้า (ต้นฉบับจะไม่ถูกบล็อกเพราะมีคนละวันมาใช้ซ้ำ)
+ */
+function assertPhotosNotReused_(fullName, dateStr, periods) {
+  const rooms = {};
+  periods.forEach(function (p) { rooms[clean_(p.room)] = true; });
+  const mine = [], others = [], byUrl = {};
+  readTeacherDayRows_(getSheet_(SHEET.ONLINE), '', fullName).forEach(function (r) {
+    const date = clean_(r.Report_Date), room = clean_(r.Class_Room);
+    const prints = parsePrints_(r.Image_Hashes);
+    parseUrlList_(r.Image_URLs).forEach(function (url, i) {
+      const p = prints[i] || {};
+      const x = { id: extractDriveId_(url), m: p.m || '', f: p.f || '', date: date, room: room, period: clean_(r.Period) };
+      if (date === dateStr) byUrl[url] = x;
+      else if (rooms[room]) others.push(x);
+    });
+  });
+  if (!others.length) return;
+  periods.forEach(function (p) {
+    p.keep.forEach(function (url, i) {
+      if (byUrl[url]) mine.push({ period: p.period, room: clean_(p.room), no: i + 1, print: byUrl[url], earlierOnly: true });
+    });
+    p.fresh.forEach(function (print, i) {
+      mine.push({ period: p.period, room: clean_(p.room), no: p.keep.length + i + 1, print: print, earlierOnly: false });
+    });
+  });
+  fillMissingMd5_(others.concat(mine.filter(function (x) { return x.earlierOnly; }).map(function (x) { return x.print; })));
+  mine.forEach(function (x) {
+    const hit = others.filter(function (o) {
+      return o.room === x.room && (!x.earlierOnly || o.date < dateStr) && samePhoto_(x.print, o);
+    })[0];
+    if (!hit) return;
+    const label = (buildDateList_().filter(function (d) { return d.value === hit.date; })[0] || {}).label || hit.date;
+    throw new Error('คาบที่ ' + x.period + ': รูปที่ ' + x.no + ' เคยใช้รายงานห้อง ' + x.room + ' ' + label +
+      ' (คาบ ' + hit.period + ') แล้ว กรุณาเปลี่ยนเป็นรูปของการสอนวันนี้ก่อนบันทึก/ส่งรายงาน');
+  });
 }
 
 function md5Hex_(bytes) {
