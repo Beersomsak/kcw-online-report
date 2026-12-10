@@ -676,6 +676,9 @@ function renderOnline() {
   $('#on-empty').classList.add('hidden');
   $('#on-result').classList.remove('hidden');
   $('#on-day-label').textContent = `${d.dateLabel} · ${d.fullName}`;
+  // v1.21 วันลา: แจ้งว่าไม่ต้องรายงาน (ไม่ห้ามบันทึก เผื่อบันทึกการลาผิด)
+  $('#on-leave-note').classList.toggle('hidden', !d.leave);
+  $('#on-leave-note').innerHTML = d.leave ? `🤱 <b>วันนี้ท่านอยู่ระหว่าง${esc(d.leave)} ไม่ต้องรายงานในระบบ</b><br>ถ้าข้อมูลการลาไม่ถูกต้อง กรุณาแจ้งผู้ดูแลระบบ` : '';
 
   $('#on-periods').innerHTML = d.periods.map((p, idx) => periodCardHtml(p, idx)).join('');
   d.periods.forEach((p, idx) => { if (!p.trip) { renderPeriodImages(idx); updateTotal(idx); } updateCardStatus(idx); });
@@ -1162,6 +1165,7 @@ function trackCell(c, d) {
     case 'MISSING': return `<i class="trk missing" title="${esc(tip)} · ยังไม่ส่ง (${c.total} คาบ)">✕</i>`;
     case 'UPCOMING': return `<i class="trk upcoming" title="${esc(tip)} · ยังไม่ถึงวัน ${c.total} คาบ">${c.total}</i>`;
     case 'HOLIDAY': return `<i class="trk holiday" title="${esc(tip)}">หยุด</i>`;
+    case 'LEAVE': return `<i class="trk leave" title="${esc(tip)} · ลา ไม่ต้องรายงาน">ลา</i>`;
     default: return `<i class="trk none" title="${esc(tip)} · ไม่มีคาบสอน">–</i>`;
   }
 }

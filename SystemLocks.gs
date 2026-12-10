@@ -108,6 +108,56 @@ function adminRemoveLockException(token, name, date) {
   return adminGetLocks(token);
 }
 
+// ================== v1.21 ครูลา (ไม่ต้องรายงาน) ==================
+// Script Property TEACHER_LEAVES: [{ name, type, from, to, at }] · ประเภทการลาส่งให้เฉพาะผู้ดูแลและครูเจ้าของชื่อ
+const LEAVE_PROP = 'TEACHER_LEAVES';
+const LEAVE_TYPES = { MATERNITY: 'ลาคลอด', PATERNITY: 'ลาช่วยภริยาดูแลบุตร', OTHER: 'ลาอื่น ๆ' };
+
+function getTeacherLeaves_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(LEAVE_PROP) || '[]'); } catch (e) { return []; }
+}
+
+/** การลาที่ครอบวันที่นั้น (ไม่มี = null) */
+function findLeave_(leaves, fullName, dateStr) {
+  return leaves.filter(function (x) { return x.from <= dateStr && dateStr <= x.to && sameName_(x.name, fullName); })[0] || null;
+}
+
+function saveTeacherLeaves_(list) {
+  const json = JSON.stringify(list);
+  // Script Property เก็บได้ 9 KB ต่อค่า (อักษรไทย 3 ไบต์)
+  if (Utilities.newBlob(json).getBytes().length > 8500) throw new Error('รายการลามากเกินไป กรุณาลบรายการที่หมดอายุก่อน');
+  PropertiesService.getScriptProperties().setProperty(LEAVE_PROP, json);
+}
+
+function adminAddLeave(token, name, type, from, to) {
+  requireAdmin_(token);
+  name = clean_(name);
+  if (!findTeacher_(name)) throw new Error('ไม่พบชื่อครู: ' + name);
+  if (!LEAVE_TYPES[type]) throw new Error('กรุณาเลือกประเภทการลา');
+  validateDate_(from);
+  validateDate_(to);
+  if (from > to) throw new Error('วันเริ่มลาต้องไม่เกินวันสิ้นสุด');
+  let list;
+  withLock_(function () {
+    list = getTeacherLeaves_().filter(function (x) { return !(sameName_(x.name, name) && x.from === from && x.to === to); });
+    list.push({ name: name, type: type, from: from, to: to, at: nowStr_() });
+    saveTeacherLeaves_(list);
+  });
+  adminLog_('ADD_LEAVE', name + ' | ' + LEAVE_TYPES[type] + ' | ' + from + ' ถึง ' + to);
+  return { leaves: list };
+}
+
+function adminRemoveLeave(token, name, from, to) {
+  requireAdmin_(token);
+  let list;
+  withLock_(function () {
+    list = getTeacherLeaves_().filter(function (x) { return !(sameName_(x.name, name) && x.from === from && x.to === to); });
+    saveTeacherLeaves_(list);
+  });
+  adminLog_('REMOVE_LEAVE', clean_(name) + ' | ' + from + ' ถึง ' + to);
+  return { leaves: list };
+}
+
 /** ปลดล็อกครูที่ใส่รหัสผิดเกินกำหนด (ไม่ต้องรอ 10 นาที) */
 function adminClearPinLock(token, name) {
   requireAdmin_(token);

@@ -137,6 +137,11 @@
   </tr></table>
   <? } ?>
 
+  <? if (d.s.onLeave && d.s.onLeave.length) { ?>
+  <div style="margin-top:8px; font-size:10pt;"><b>ครูลา ไม่ต้องรายงาน (<?= d.s.onLeave.length ?> คน):</b>
+    <? d.s.onLeave.forEach(function (m, i) { ?><?= (i ? ', ' : '') + m.name + ' (' + m.type + ')' ?><? }); ?></div>
+  <? } ?>
+
   <table class="sign">
     <tr>
       <td bgcolor="#f8fbff">

@@ -19,6 +19,7 @@
       <button data-adm-tab="reports" class="subtab">🗂️ จัดการรายงาน</button>
       <button data-adm-tab="dup" class="subtab">🖼️ ตรวจรูปซ้ำ</button>
       <button data-adm-tab="teachers" class="subtab">🔐 ครูและรหัส</button>
+      <button data-adm-tab="leave" class="subtab">🤱 ครูลา</button>
       <button data-adm-tab="holidays" class="subtab">📅 วันหยุด</button>
       <button data-adm-tab="locks" class="subtab">🔒 ล็อก / ปลดล็อก</button>
       <button data-adm-tab="notify" class="subtab">📋 ข้อความแจ้งเตือน</button>
@@ -151,6 +152,22 @@
       </div>
     </div>
 
+    <!-- ===== ครูลา ===== -->
+    <div data-adm-pane="leave" class="hidden space-y-4">
+      <div class="card p-4 sm:p-6">
+        <p class="text-sm text-slate-600 mb-3">ครูในช่วงลา <b>ไม่ต้องรายงาน</b>: ไม่นับว่าค้างส่ง และไม่อยู่ในข้อความแจ้งเตือน · หน้าติดตามแสดงเพียง "ลา" ไม่แสดงประเภท</p>
+        <div class="grid md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] gap-3 items-end">
+          <label class="field"><span class="field-label">ครู</span><select id="adm-v-name" class="input"></select></label>
+          <label class="field"><span class="field-label">ประเภท</span><select id="adm-v-type" class="input">
+            <option value="MATERNITY">ลาคลอด</option><option value="PATERNITY">ลาช่วยภริยาดูแลบุตร</option><option value="OTHER">ลาอื่น ๆ</option></select></label>
+          <label class="field"><span class="field-label">ตั้งแต่</span><select id="adm-v-from" class="input"></select></label>
+          <label class="field"><span class="field-label">ถึง</span><select id="adm-v-to" class="input"></select></label>
+          <button id="adm-v-add" class="btn-primary">＋ บันทึกการลา</button>
+        </div>
+        <div id="adm-v-list" class="mt-4"></div>
+      </div>
+    </div>
+
     <!-- ===== วันหยุด ===== -->
     <div data-adm-pane="holidays" class="hidden">
       <div class="card p-4 sm:p-6">
@@ -213,7 +230,7 @@ const ACTION_LABEL = {
   ADMIN_LOGIN: 'เข้าสู่ระบบผู้ดูแล', SET_ADMIN_PASSWORD: 'ตั้งรหัสผู้ดูแล', UNLOCK_ONLINE: 'ปลดล็อกรายงาน',
   RESET_PIN: 'รีเซ็ตรหัสครู', SAVE_HOLIDAYS: 'บันทึกวันหยุด', DAILY_PDF: 'สร้าง PDF สรุปรายวัน', SAVE_NOTIFY: 'ตั้งค่าแจ้งเตือน',
   TEST_NOTIFY: 'ทดสอบแจ้งเตือน', SAVE_LOCKS: 'ตั้งค่าล็อกระบบ', ADD_LOCK_EXCEPTION: 'ปลดล็อกวันที่ให้ครู',
-  REMOVE_LOCK_EXCEPTION: 'ยกเลิกปลดล็อกวันที่', CLEAR_PIN_LOCK: 'ปลดล็อกการใส่รหัส', SEND_REMINDER: 'ส่งแจ้งเตือน', AUTO_REMINDER: 'แจ้งเตือนอัตโนมัติ', AUTO_REMINDER_ERROR: 'แจ้งเตือนอัตโนมัติล้มเหลว'
+  REMOVE_LOCK_EXCEPTION: 'ยกเลิกปลดล็อกวันที่', CLEAR_PIN_LOCK: 'ปลดล็อกการใส่รหัส', SEND_REMINDER: 'ส่งแจ้งเตือน', ADD_LEAVE: 'บันทึกครูลา', REMOVE_LEAVE: 'ลบรายการลา', AUTO_REMINDER: 'แจ้งเตือนอัตโนมัติ', AUTO_REMINDER_ERROR: 'แจ้งเตือนอัตโนมัติล้มเหลว'
 };
 
 function admValid() { return !!ADM.token && ADM.exp > Date.now() + 60000; }
@@ -292,10 +309,11 @@ function admFillSelects() {
   fillSelect($('#adm-r-date'), ADM.data.dates.map(d => ({ value: d.value, label: d.label })), 'ทั้งหมด');
   fillSelect($('#adm-t-dept'), [...new Set(ADM.data.teachers.map(t => t.dept))], 'ทั้งหมด');
   admFillLockSelects();
+  admFillLeaveSelects();
 }
 
 function admRenderAll() {
-  admRenderReports(); admRenderTeachers(); admRenderHolidays(); admRenderLogs();
+  admRenderReports(); admRenderTeachers(); admRenderHolidays(); admRenderLeaves(); admRenderLogs();
   $('#adm-n-text').value = '';
   admSwitchTab(ADM.tab);
 }
@@ -306,6 +324,7 @@ const ADM_TAB_DESC = {
   reports: '🗂️ <b>จัดการรายงาน</b> — ค้นหารายงานครู · ดู/ดาวน์โหลด PDF · <b>ปลดล็อก</b> รายงานที่ส่งแล้วให้ครูแก้ไขแล้วส่งใหม่',
   dup: '🖼️ <b>ตรวจรูปซ้ำ</b> — หารูปเดิมที่ถูกส่งซ้ำ ทั้งของครูคนเดียวกันต่างวัน/ต่างคาบ และระหว่างครู',
   teachers: '🔐 <b>ครูและรหัส</b> — ดูว่าครูคนไหนตั้งรหัสแล้ว · <b>รีเซ็ตรหัส</b> ให้ครูที่ลืม (ครูตั้งใหม่เองครั้งถัดไป)',
+  leave: '🤱 <b>ครูลา</b> — ลาคลอด / ลาช่วยภริยาดูแลบุตร ตามช่วงวันที่ · ครูไม่ต้องรายงานในช่วงนั้น',
   holidays: '📅 <b>วันหยุด</b> — เพิ่ม/ลบวันหยุด · วันหยุดไม่นับเป็นวันค้างส่ง และ (ค่าเริ่มต้น) ครูรายงานวันนั้นไม่ได้',
   locks: '🔒 <b>ล็อก / ปลดล็อก</b> — เปิด/ปิดรับรายงาน · ห้ามรายงานล่วงหน้า · จำกัดวันย้อนหลัง · ปลดล็อกวันให้ครูรายคน · ปลดล็อกครูที่ใส่รหัสผิดจนถูกล็อก',
   notify: '📋 <b>ข้อความแจ้งเตือน</b> — สร้างข้อความรายชื่อครูที่ยังไม่ส่ง → คัดลอกไปวางในกลุ่ม LINE หรือกดแชร์ไป LINE',
@@ -378,7 +397,9 @@ function admRenderDaily(s) {
       <div class="card p-4"><div class="font-head font-semibold text-brand-900 mb-2">รูปแบบการสอน</div>
         <div class="text-sm space-y-1">${Object.keys(s.modes).map(m => `<div class="flex justify-between"><span>${esc(m)}</span><b>${s.modes[m]} คาบ (${pct(s.modes[m], modeTotal)}%)</b></div>`).join('')}
           </div></div>
-    </div>`;
+    </div>
+    ${(s.onLeave || []).length ? `<div class="card p-4 mt-4"><div class="font-head font-semibold text-violet-700 mb-2">ครูลา ไม่ต้องรายงาน (${s.onLeave.length})</div>
+      <div class="text-sm">${list(s.onLeave, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${esc(m.dept)} · ${esc(m.type)}</span></li>`)}</div></div>` : ''}`;
 }
 
 // ---------- จัดการรายงาน ----------
@@ -470,6 +491,49 @@ async function admResetPin(t) {
     admRenderTeachers();
     toast.fire({ icon: 'success', title: 'รีเซ็ตรหัสแล้ว' });
   } catch (e) { alertError(e); }
+}
+
+// ---------- ครูลา ----------
+function admFillLeaveSelects() {
+  fillSelect($('#adm-v-name'), ADM.data.teachers.map(t => ({ value: t.name, label: `${t.name} (${t.dept})` })), '-- เลือกครู --');
+  const dates = ADM.data.dates.map(d => ({ value: d.value, label: d.label }));
+  fillSelect($('#adm-v-from'), dates, null, dates[0].value);
+  fillSelect($('#adm-v-to'), dates, null, dates[dates.length - 1].value);
+}
+
+function admRenderLeaves() {
+  const types = { MATERNITY: 'ลาคลอด', PATERNITY: 'ลาช่วยภริยาดูแลบุตร', OTHER: 'ลาอื่น ๆ' };
+  const label = v => (ADM.data.dates.find(d => d.value === v) || { label: v }).label;
+  const rows = ADM.data.leaves || [];
+  $('#adm-v-list').innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-sm">
+    <thead class="bg-slate-100"><tr><th class="th">ครู</th><th class="th">ประเภท</th><th class="th">ช่วงลา</th><th class="th"></th></tr></thead><tbody>
+    ${rows.map((x, i) => `<tr><td class="td font-medium">${esc(x.name)}</td><td class="td">${esc(types[x.type] || x.type)}</td><td class="td text-slate-600">${esc(label(x.from))} – ${esc(label(x.to))}</td>
+      <td class="td text-right"><button class="btn-sm red" data-v-del="${i}">ลบ</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="text-sm text-slate-400">ยังไม่มีรายการลา</p>';
+}
+
+async function admApplyLeaves(loadingText, fn, ...args) {
+  try {
+    ADM.data.leaves = (await withLoading(loadingText, () => adminApi(fn, ...args))).leaves;
+    admRenderLeaves();
+    S.track = null;
+    $('#adm-daily-out').innerHTML = '';
+    $('#adm-n-text').value = '';
+    return true;
+  } catch (e) { alertError(e); return false; }
+}
+
+async function admAddLeave() {
+  const name = $('#adm-v-name').value;
+  if (!name) return toast.fire({ icon: 'warning', title: 'เลือกครูก่อน' });
+  if (await admApplyLeaves('กำลังบันทึกการลา...', 'adminAddLeave', name, $('#adm-v-type').value, $('#adm-v-from').value, $('#adm-v-to').value)) {
+    toast.fire({ icon: 'success', title: `บันทึกการลาของ ${name} แล้ว` });
+  }
+}
+
+async function admRemoveLeave(i) {
+  const x = (ADM.data.leaves || [])[i];
+  if (x) await admApplyLeaves('กำลังลบ...', 'adminRemoveLeave', x.name, x.from, x.to);
 }
 
 // ---------- วันหยุด ----------
@@ -619,6 +683,8 @@ function admBind() {
   $('#adm-logout').addEventListener('click', () => { admClear(); toast.fire({ icon: 'success', title: 'ออกจากระบบผู้ดูแลแล้ว' }); });
   $('#adm-reload').addEventListener('click', loadAdmin);
   $$('[data-adm-tab]').forEach(b => b.addEventListener('click', () => admSwitchTab(b.dataset.admTab)));
+  $('#adm-v-add').addEventListener('click', admAddLeave);
+  $('#adm-v-list').addEventListener('click', e => { const b = e.target.closest('[data-v-del]'); if (b) admRemoveLeave(+b.dataset.vDel); });
   $('#adm-dup-run').addEventListener('click', admFindDuplicates);
   $('#adm-dup-pair').addEventListener('change', admRenderDuplicates);
   $('#adm-daily-view').addEventListener('click', admViewDaily);

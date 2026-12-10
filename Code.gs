@@ -268,7 +268,10 @@ function buildOnlineReportData_(dateStr, fullName) {
   const pdfUrl = (existing.filter(function (r) { return clean_(r.PDF_URL); })[0] || {}).PDF_URL || '';
   const pdfId = extractDriveId_(pdfUrl);
 
+  const leave = findLeave_(getTeacherLeaves_(), fullName, dateStr); // เรียกได้หลังยืนยันรหัสของครูเจ้าของชื่อแล้ว
+
   return {
+    leave: leave ? LEAVE_TYPES[leave.type] || 'ลา' : '',
     date: dateStr,
     dayName: dayName,
     dateLabel: thaiDateLabel_(dateStr),
@@ -554,7 +557,7 @@ function getReportList() {
 /**
  * ตารางครู × วันทำการ สถานะต่อช่อง:
  * DONE = ส่งฉบับสมบูรณ์, DRAFT = กรอกค้าง,
- * MISSING = มีคาบสอนแต่ยังไม่ส่ง (ถึงกำหนดแล้ว), UPCOMING = ยังไม่ถึงวัน, NONE = ไม่มีคาบสอน, HOLIDAY = วันหยุด
+ * MISSING = มีคาบสอนแต่ยังไม่ส่ง (ถึงกำหนดแล้ว), LEAVE = ลา (ไม่ต้องรายงาน), UPCOMING = ยังไม่ถึงวัน, NONE = ไม่มีคาบสอน, HOLIDAY = วันหยุด
  */
 function getTrackingData() {
   const today = todayStr_();
@@ -595,7 +598,7 @@ function buildStatusMaps_() {
   const teachers = readObjects_(SHEET.TEACHERS)
     .filter(function (t) { return clean_(t.Full_Name); })
     .map(function (t) { return { name: clean_(t.Full_Name), dept: clean_(t.Department) }; });
-  return { ttCount: ttCount, online: online, teachers: teachers };
+  return { ttCount: ttCount, online: online, teachers: teachers, leaves: getTeacherLeaves_() };
 }
 
 /** สถานะของครู 1 คนใน 1 วัน (d = รายการจาก buildDateList_) */
@@ -607,6 +610,7 @@ function dayCellStatus_(maps, name, d, today) {
   const o = maps.online[key];
   let s;
   if (o && o.completed) s = 'DONE';
+  else if (total && findLeave_(maps.leaves, name, d.value)) s = 'LEAVE'; // v1.21 ลา → ไม่ต้องรายงาน
   else if (o) s = 'DRAFT';
   else if (!total) s = 'NONE';
   else s = d.value > today ? 'UPCOMING' : 'MISSING';

@@ -66,6 +66,7 @@ function adminGetData(token) {
   return {
     reports: getReportList(),
     teachers: teachers,
+    leaves: getTeacherLeaves_(),
     holidays: Object.keys(hol).sort().map(function (d) { return { date: d, name: hol[d] }; }),
     dates: buildDateList_(),
     today: todayStr_(),
@@ -256,13 +257,17 @@ function buildDailySummary_(dateStr) {
   const maps = buildStatusMaps_();
   const today = todayStr_();
 
-  const depts = {}, missing = [], drafts = [];
+  const depts = {}, missing = [], drafts = [], onLeave = [];
   const totals = { teachers: 0, done: 0, draft: 0, missing: 0, periods: 0, present: 0, absent: 0, sick: 0, leave: 0, trip: 0 };
   const modes = {};
   TEACHING_MODES.forEach(function (m) { modes[m] = 0; });
 
   maps.teachers.forEach(function (t) {
     const c = dayCellStatus_(maps, t.name, d, today);
+    if (c.s === 'LEAVE') { // v1.21 ครูลา: ไม่นับในยอดครู/ยังไม่ส่ง
+      onLeave.push({ name: t.name, dept: t.dept, type: LEAVE_TYPES[findLeave_(maps.leaves, t.name, dateStr).type] || 'ลา' });
+      return;
+    }
     if (['DONE', 'DRAFT', 'MISSING', 'UPCOMING'].indexOf(c.s) === -1) return; // ไม่มีคาบ/วันหยุด
     const g = depts[t.dept] = depts[t.dept] || { dept: t.dept, teachers: 0, done: 0, draft: 0, missing: 0, periods: 0, present: 0, absent: 0, sick: 0, leave: 0 };
     g.teachers++; totals.teachers++;
@@ -292,7 +297,7 @@ function buildDailySummary_(dateStr) {
     date: dateStr, dateLabel: thaiDateLabel_(dateStr), isHoliday: !!(d && d.isHoliday), holidayName: d ? d.holidayName : '',
     isWeekend: !!(d && d.isWeekend), isFuture: dateStr > today,
     tripDay: !!FIELD_TRIPS[dateStr], tripTitle: FIELD_TRIP_TITLE,
-    totals: totals, modes: modes, depts: deptList, missing: missing.sort(byDept), drafts: drafts.sort(byDept)
+    totals: totals, modes: modes, depts: deptList, missing: missing.sort(byDept), drafts: drafts.sort(byDept), onLeave: onLeave.sort(byDept)
   };
 }
 
