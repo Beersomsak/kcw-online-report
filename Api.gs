@@ -17,7 +17,7 @@ const API_ALLOW = [
   'getTeacherAuthStatus', 'setTeacherPin', 'verifyTeacherPin',
   'getOnlineReportData', 'saveOnlinePeriod', 'saveOnlineAll', 'submitOnlineReport',
   // ผู้ดูแลระบบ (ตรวจ token admin ภายในทุกฟังก์ชัน)
-  'adminGetStatus', 'adminLogin', 'adminGetData', 'adminUnlockOnline',
+  'adminGetStatus', 'adminLogin', 'adminGetData', 'adminUnlockOnline', 'adminFindDuplicateImages',
   'adminResetPin', 'adminSaveHolidays', 'adminGetDailySummary', 'adminGenerateDailyPdf',
   'adminPreviewReminder',
   'adminGetLocks', 'adminSaveLocks', 'adminAddLockException', 'adminRemoveLockException', 'adminClearPinLock'

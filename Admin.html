@@ -17,6 +17,7 @@
     <div id="adm-tabs" class="subtabs mt-4 hidden">
       <button data-adm-tab="daily" class="subtab active">📄 สรุปรายวัน</button>
       <button data-adm-tab="reports" class="subtab">🗂️ จัดการรายงาน</button>
+      <button data-adm-tab="dup" class="subtab">🖼️ ตรวจรูปซ้ำ</button>
       <button data-adm-tab="teachers" class="subtab">🔐 ครูและรหัส</button>
       <button data-adm-tab="holidays" class="subtab">📅 วันหยุด</button>
       <button data-adm-tab="locks" class="subtab">🔒 ล็อก / ปลดล็อก</button>
@@ -68,6 +69,18 @@
           <tbody id="adm-r-body"></tbody>
         </table>
       </div></div>
+    </div>
+
+    <!-- ===== ตรวจรูปซ้ำ ===== -->
+    <div data-adm-pane="dup" class="hidden space-y-4">
+      <div class="card p-4 sm:p-6">
+        <p class="text-sm text-slate-600 mb-3">ค้นหารูปประกอบที่ถูกส่งมากกว่า 1 ครั้ง · ระบบแจ้งให้ตรวจเท่านั้น ไม่ได้ปฏิเสธหรือลบรายงาน</p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="adm-dup-run" class="btn-primary">🔍 ตรวจรูปซ้ำ</button>
+          <label class="flex items-center gap-2 text-sm cursor-pointer select-none"><input id="adm-dup-pair" type="checkbox" class="w-4 h-4 accent-teal-600"> แสดงรูปที่ใช้ซ้ำในคาบคู่ห้องเดียวกันด้วย</label>
+        </div>
+      </div>
+      <div id="adm-dup-out" class="space-y-3"></div>
     </div>
 
     <!-- ===== ครูและรหัส ===== -->
@@ -291,6 +304,7 @@ function admRenderAll() {
 const ADM_TAB_DESC = {
   daily: '📄 <b>สรุปรายวัน</b> — ดูภาพรวมวันที่เลือก: ครูส่งแล้ว/ค้าง/ยังไม่ส่ง จำนวนนักเรียน รูปแบบการสอน · สร้าง PDF สรุปเสนอผู้บริหาร',
   reports: '🗂️ <b>จัดการรายงาน</b> — ค้นหารายงานครู · ดู/ดาวน์โหลด PDF · <b>ปลดล็อก</b> รายงานที่ส่งแล้วให้ครูแก้ไขแล้วส่งใหม่',
+  dup: '🖼️ <b>ตรวจรูปซ้ำ</b> — หารูปเดิมที่ถูกส่งซ้ำ ทั้งของครูคนเดียวกันต่างวัน/ต่างคาบ และระหว่างครู',
   teachers: '🔐 <b>ครูและรหัส</b> — ดูว่าครูคนไหนตั้งรหัสแล้ว · <b>รีเซ็ตรหัส</b> ให้ครูที่ลืม (ครูตั้งใหม่เองครั้งถัดไป)',
   holidays: '📅 <b>วันหยุด</b> — เพิ่ม/ลบวันหยุด · วันหยุดไม่นับเป็นวันค้างส่ง และ (ค่าเริ่มต้น) ครูรายงานวันนั้นไม่ได้',
   locks: '🔒 <b>ล็อก / ปลดล็อก</b> — เปิด/ปิดรับรายงาน · ห้ามรายงานล่วงหน้า · จำกัดวันย้อนหลัง · ปลดล็อกวันให้ครูรายคน · ปลดล็อกครูที่ใส่รหัสผิดจนถูกล็อก',
@@ -400,6 +414,34 @@ async function admUnlock(it) {
     S.reportsLoaded = false; S.track = null;
     await loadAdmin();
   } catch (e) { alertError(e); }
+}
+
+// ---------- ตรวจรูปซ้ำ ----------
+async function admFindDuplicates() {
+  try {
+    ADM.dup = await withLoading('กำลังตรวจรูปซ้ำ... (ครั้งแรกอาจใช้เวลา 1–3 นาที)', () => adminApi('adminFindDuplicateImages'));
+    admRenderDuplicates();
+  } catch (e) { alertError(e); }
+}
+
+function admRenderDuplicates() {
+  const r = ADM.dup; if (!r) return;
+  const showPair = $('#adm-dup-pair').checked;
+  const list = r.groups.filter(g => showPair || !g.pairClass);
+  const head = `<p class="text-sm text-slate-600">ตรวจ ${r.checked} รูป · พบซ้ำ <b>${list.length}</b> กลุ่ม${r.unchecked ? ` · <span class="text-amber-700">ยังตรวจไม่ได้ ${r.unchecked} รูป กดตรวจอีกครั้ง</span>` : ''}${r.truncated ? ' · แสดง 200 กลุ่มแรก' : ''}</p>`;
+  $('#adm-dup-out').innerHTML = head + list.map(g => `
+    <div class="card p-4">
+      <div class="flex flex-wrap gap-2 mb-2">
+        <span class="badge ${g.exact ? 'amber' : 'gray'}">${g.exact ? 'ไฟล์เดียวกัน' : 'รูปคล้ายกันมาก (ควรดูด้วยตา)'}</span>
+        <span class="badge gray">${g.teachers > 1 ? 'ครูต่างคน' : g.dates > 1 ? 'คนเดียวกัน ต่างวัน' : g.pairClass ? 'คาบคู่ห้องเดียวกัน' : 'คนเดียวกัน วันเดียวกัน'}</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        ${g.items.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener" class="block text-xs">
+          <img src="${esc(x.url.replace('sz=w1024', 'sz=w320'))}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-32 object-cover rounded-lg border border-slate-200">
+          <div class="font-semibold mt-1">${esc(x.name)}</div>
+          <div class="text-slate-500">${esc(x.dateLabel)} · คาบ ${esc(x.period)} · ${esc(x.room)}</div></a>`).join('')}
+      </div>
+    </div>`).join('');
 }
 
 // ---------- ครูและรหัส ----------
@@ -577,6 +619,8 @@ function admBind() {
   $('#adm-logout').addEventListener('click', () => { admClear(); toast.fire({ icon: 'success', title: 'ออกจากระบบผู้ดูแลแล้ว' }); });
   $('#adm-reload').addEventListener('click', loadAdmin);
   $$('[data-adm-tab]').forEach(b => b.addEventListener('click', () => admSwitchTab(b.dataset.admTab)));
+  $('#adm-dup-run').addEventListener('click', admFindDuplicates);
+  $('#adm-dup-pair').addEventListener('change', admRenderDuplicates);
   $('#adm-daily-view').addEventListener('click', admViewDaily);
   $('#adm-daily-pdf').addEventListener('click', admMakeDailyPdf);
   $('#adm-daily-date').addEventListener('change', () => { $('#adm-daily-pdf-links').innerHTML = ''; admViewDaily(); });

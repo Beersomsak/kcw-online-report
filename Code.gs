@@ -45,7 +45,7 @@ const HEADERS = {
   Timetable: ['Full_Name', 'Day_Of_Week', 'Period', 'Subject_Code', 'Subject_Name', 'Class_Room'],
   Online_Reports: ['Report_ID', 'Report_Date', 'Department', 'Full_Name', 'Period', 'Subject_Code',
     'Subject_Name', 'Class_Room', 'Present_Count', 'Absent_Count', 'Sick_Count', 'Leave_Count',
-    'Teaching_Mode', 'Image_URLs', 'Period_Status', 'Report_Status', 'PDF_URL', 'Updated_At', 'Trip_Count']
+    'Teaching_Mode', 'Image_URLs', 'Period_Status', 'Report_Status', 'PDF_URL', 'Updated_At', 'Trip_Count', 'Image_Hashes']
 };
 
 /** คอลัมน์ที่ต้องเก็บเป็นข้อความล้วน (กัน Sheets แปลง 2026-12-09 / 1/2 เป็นวันที่) */
@@ -347,7 +347,8 @@ function saveOnlinePeriods_(p, list) {
       if (totalImages < ONLINE_MIN_IMAGES || totalImages > ONLINE_MAX_IMAGES) {
         throw new Error('ต้องมีรูปภาพ ' + ONLINE_MIN_IMAGES + '–' + ONLINE_MAX_IMAGES + ' รูป (ปัจจุบัน ' + totalImages + ' รูป)');
       }
-      return { period: period, counts: counts, modes: modes, tt: tt, keep: keep, newImages: newImages };
+      const newHashes = (Array.isArray(x.newHashes) ? x.newHashes : []).map(cleanDHash_);
+      return { period: period, counts: counts, modes: modes, tt: tt, keep: keep, newImages: newImages, newHashes: newHashes };
     } catch (e) {
       throw new Error(pre + String(e.message || e).replace(/^Error:\s*/, ''));
     }
@@ -360,6 +361,12 @@ function saveOnlinePeriods_(p, list) {
   items.forEach(function (it, k) {
     it.newImages.forEach(function (b64, i) {
       jobs.push({ item: k, b64: b64, name: safeName_(fullName) + '_P' + it.period + '_' + stamp + '_' + (i + 1) + '.jpg' });
+    });
+  });
+  // v1.19 ลายนิ้วมือรูปสำหรับตรวจรูปซ้ำ: m = MD5 ของไฟล์, d = dHash จากเบราว์เซอร์
+  items.forEach(function (it) {
+    it.newPrints = it.newImages.map(function (b64, i) {
+      return { m: md5Hex_(decodeImage_(b64).bytes), d: it.newHashes[i] || '' };
     });
   });
   const urls = uploadImagesFast_(jobs, folder);
@@ -376,6 +383,7 @@ function saveOnlinePeriods_(p, list) {
   try {
     withLock_(function () {
       const sh = getSheet_(SHEET.ONLINE);
+      ensureHeader_(sh, 'Image_Hashes');
       const rows = readTeacherDayRows_(sh, p.date, fullName); // v1.17 อ่านเฉพาะแถวของครู/วันนี้ (lock สั้นลง)
       if (rows.some(function (r) { return clean_(r.Report_Status) === 'COMPLETED'; })) {
         throw new Error('รายงานวันนี้ถูกส่งฉบับสมบูรณ์แล้ว ไม่สามารถแก้ไขได้');
@@ -386,6 +394,8 @@ function saveOnlinePeriods_(p, list) {
         const oldUrls = existing ? parseUrlList_(existing.Image_URLs) : [];
         const keptValid = it.keep.filter(function (u) { return oldUrls.indexOf(u) > -1; });
         it.finalUrls = keptValid.concat(it.uploaded);
+        const oldPrints = existing ? parsePrints_(existing.Image_Hashes) : [];
+        const prints = keptValid.map(function (u) { return oldPrints[oldUrls.indexOf(u)] || {}; }).concat(it.newPrints);
         if (it.finalUrls.length < ONLINE_MIN_IMAGES || it.finalUrls.length > ONLINE_MAX_IMAGES) {
           throw new Error('คาบที่ ' + it.period + ': จำนวนรูปภาพไม่ถูกต้อง กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง');
         }
@@ -405,6 +415,7 @@ function saveOnlinePeriods_(p, list) {
           Leave_Count: it.counts.leave,
           Teaching_Mode: it.modes.join(', '),
           Image_URLs: JSON.stringify(it.finalUrls),
+          Image_Hashes: JSON.stringify(prints),
           Period_Status: 'SAVED_DRAFT',
           Report_Status: 'DRAFT',
           PDF_URL: '',
@@ -1022,6 +1033,24 @@ function getFolderPath_(parts) {
   }
   cache.put(key, folder.getId(), 21600);
   return folder;
+}
+
+function cleanDHash_(v) {
+  const s = String(v || '').toLowerCase();
+  return /^[0-9a-f]{16}$/.test(s) ? s : '';
+}
+
+function md5Hex_(bytes) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, bytes)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+/** คอลัมน์ Image_Hashes: [{m, d}] เรียงตรงกับ Image_URLs */
+function parsePrints_(value) {
+  try {
+    const arr = JSON.parse(String(value || '[]'));
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
 }
 
 function decodeImage_(base64) {

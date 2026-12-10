@@ -2,6 +2,7 @@
  * Frontend Logic : ระบบรายงานการจัดการเรียนการสอนออนไลน์
  * ========================================================= */
 const MAX_IMG_WIDTH = 1024;
+const MAX_IMG_HEIGHT = 2048;
 const JPEG_QUALITY = 0.72; // v1.5: ไฟล์เล็กลง ~10% อัปโหลดเร็วขึ้นบน 4G (คุณภาพยังคมชัด)
 
 const S = {
@@ -357,6 +358,53 @@ function teachersOf(dept) {
   return S.init.teachers.filter(t => t.dept === dept).map(t => t.name);
 }
 
+/** v1.19 วาดลง canvas → {src: dataURL JPEG, dh: ลายนิ้วมือรูป} · คืน null ถ้าเบราว์เซอร์สร้างไม่ได้ */
+function drawJpeg(img, w, h) {
+  const c = document.createElement('canvas');
+  try {
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+    const out = c.toDataURL('image/jpeg', JPEG_QUALITY);
+    return /^data:image\/jpeg/.test(out) ? { src: out, dh: dHash(c) } : null;
+  } catch (e) {
+    return null;
+  } finally {
+    c.width = c.height = 0; // คืนหน่วยความจำ canvas ทันที (iOS จำกัดหน่วยความจำ canvas รวม)
+  }
+}
+
+/** v1.19 dHash 64 บิต (hex 16 ตัว): รูปเดียวกันที่ย่อ/บีบอัดใหม่ได้ค่าใกล้กัน ใช้ตรวจรูปซ้ำ */
+function dHash(source) {
+  try {
+    // ย่อเป็นสองจังหวะ ให้ค่าเฉลี่ยของพิกเซลคงที่กว่าการย่อรวดเดียว
+    const mid = document.createElement('canvas');
+    mid.width = 72; mid.height = 64;
+    mid.getContext('2d').drawImage(source, 0, 0, 72, 64);
+    const d = mid.getContext('2d').getImageData(0, 0, 72, 64).data;
+    mid.width = mid.height = 0;
+    const cell = [];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) {
+      let sum = 0;
+      for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+        const k = ((y * 8 + j) * 72 + x * 8 + i) * 4;
+        sum += d[k] * 299 + d[k + 1] * 587 + d[k + 2] * 114;
+      }
+      cell.push(sum);
+    }
+    let hex = '', n = 0;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      n = (n << 1) | (cell[y * 9 + x] < cell[y * 9 + x + 1] ? 1 : 0);
+      if (x % 4 === 3) { hex += n.toString(16); n = 0; }
+    }
+    return hex;
+  } catch (e) { return ''; }
+}
+
 /** ย่อ + บีบอัดรูปด้วย Canvas → dataURL JPEG */
 /**
  * ย่อรูปเป็น JPEG กว้างไม่เกิน MAX_IMG_WIDTH
@@ -380,22 +428,20 @@ function compressImage(file) {
         ? 'อุปกรณ์นี้เปิดไฟล์ HEIC ไม่ได้ — ตั้งกล้อง iPhone เป็น "เข้ากันได้มากที่สุด" (Most Compatible) หรือแชร์รูปเป็น JPG'
         : 'ไม่รองรับไฟล์รูป "' + name + '" (ลองใช้ JPG/PNG)'));
     };
-    img.onload = () => {
+    img.onload = async () => {
       try {
-        let w = img.naturalWidth, h = img.naturalHeight;
-        if (!w || !h) throw new Error('รูป "' + name + '" เสียหาย');
-        if (w > MAX_IMG_WIDTH) { h = Math.round(h * MAX_IMG_WIDTH / w); w = MAX_IMG_WIDTH; }
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, w, h);
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, w, h);
-        const out = c.toDataURL('image/jpeg', JPEG_QUALITY);
-        c.width = c.height = 0; // คืนหน่วยความจำ canvas ทันที (iOS จำกัดหน่วยความจำ canvas รวม)
-        if (!/^data:image\/jpeg/.test(out)) throw new Error('ย่อรูปไม่สำเร็จ');
-        resolve(out);
+        const nw = img.naturalWidth, nh = img.naturalHeight;
+        if (!nw || !nh) throw new Error('รูป "' + name + '" เสียหาย');
+        // v1.19 จำกัดทั้งกว้างและสูง (รูปยาวมาก เช่น แคปหน้าจอยาว) · ถ้าเครื่องหน่วยความจำไม่พอ ลองขนาดเล็กลง
+        const fit = Math.min(1, MAX_IMG_WIDTH / nw, MAX_IMG_HEIGHT / nh);
+        let result = null;
+        for (const step of [1, 0.75, 0.5]) {
+          result = drawJpeg(img, Math.max(1, Math.round(nw * fit * step)), Math.max(1, Math.round(nh * fit * step)));
+          if (result) break;
+          await new Promise(r => setTimeout(r, 400)); // ให้เบราว์เซอร์คืนหน่วยความจำก่อนลองใหม่
+        }
+        if (!result) throw new Error('ย่อรูปไม่สำเร็จ: หน่วยความจำเครื่องไม่พอ ปิดแอป/แท็บอื่นแล้วเปิดหน้านี้ใหม่ หรือแคปหน้าจอรูปแล้วเลือกรูปที่แคปแทน');
+        resolve(result);
       } catch (e) { reject(e); }
       finally { URL.revokeObjectURL(url); }
     };
@@ -534,7 +580,7 @@ function initOnlineForm() {
       if (room <= 0) return;
       const imgs = await pickImages(room);
       if (!imgs.length) return;
-      imgs.forEach(d => p.images.push({ kind: 'new', src: d }));
+      imgs.forEach(d => p.images.push({ kind: 'new', src: d.src, dh: d.dh }));
       markDirty(idx);
       renderPeriodImages(idx);
     } else if (del) {
@@ -831,7 +877,8 @@ function periodPayload(p) {
     present: p.present, absent: p.absent, sick: p.sick, leave: p.leave,
     modes: p.modes,
     keepImages: p.images.filter(i => i.kind === 'existing').map(i => i.src),
-    newImages: p.images.filter(i => i.kind === 'new').map(i => i.src)
+    newImages: p.images.filter(i => i.kind === 'new').map(i => i.src),
+    newHashes: p.images.filter(i => i.kind === 'new').map(i => i.dh || '')
   };
 }
 

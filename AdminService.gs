@@ -97,6 +97,122 @@ function adminUnlockOnline(token, dateStr, fullName, reason) {
   return { unlocked: count };
 }
 
+// ================== v1.19 ตรวจรูปซ้ำ ==================
+const DUP_DHASH_DISTANCE = 4;     // บิตที่ต่างกันได้ จาก 64 บิต (ยิ่งน้อยยิ่งเข้มงวด)
+const DUP_TIME_BUDGET_MS = 240000;
+const DUP_MAX_GROUPS = 200;
+
+function adminFindDuplicateImages(token) {
+  requireAdmin_(token);
+  const images = [];
+  readObjects_(SHEET.ONLINE).forEach(function (r) {
+    const prints = parsePrints_(r.Image_Hashes);
+    parseUrlList_(r.Image_URLs).forEach(function (url, i) {
+      const p = prints[i] || {};
+      const date = clean_(r.Report_Date);
+      images.push({ url: url, id: extractDriveId_(url), m: p.m || '', d: p.d || '',
+        name: clean_(r.Full_Name), date: date, period: clean_(r.Period), room: clean_(r.Class_Room) });
+    });
+  });
+  const unchecked = fillMissingMd5_(images);
+  const result = groupDuplicates_(images);
+  const labels = {};
+  buildDateList_().forEach(function (d) { labels[d.value] = d.label; });
+  result.groups.forEach(function (g) { g.items.forEach(function (x) { x.dateLabel = labels[x.date] || x.date; }); });
+  return { checked: images.length - unchecked, unchecked: unchecked, groups: result.groups, truncated: result.truncated };
+}
+
+/** รูปที่ส่งก่อน v1.19 ยังไม่มี MD5 → ถามจาก Drive (จำไว้ 6 ชม.) คืนจำนวนที่ยังหาไม่ได้ */
+function fillMissingMd5_(images) {
+  const cache = CacheService.getScriptCache();
+  const need = images.filter(function (x) { return !x.m && x.id; });
+  if (!need.length) return 0;
+  const started = Date.now();
+  const found = {};
+  const cached = cache.getAll(need.map(function (x) { return 'md5:' + x.id; })) || {};
+  let todo = need.filter(function (x) { x.m = cached['md5:' + x.id] || ''; return !x.m; });
+  const token = fastDriveToken_();
+  for (let i = 0; token && i < todo.length && Date.now() - started < DUP_TIME_BUDGET_MS; i += 50) {
+    const part = todo.slice(i, i + 50);
+    try {
+      const res = UrlFetchApp.fetchAll(part.map(function (x) {
+        return { url: 'https://www.googleapis.com/drive/v3/files/' + x.id + '?fields=md5Checksum&supportsAllDrives=true',
+          headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true };
+      }));
+      res.forEach(function (response, k) {
+        if (response.getResponseCode() !== 200) return;
+        const md5 = JSON.parse(response.getContentText()).md5Checksum;
+        if (md5) { part[k].m = md5; found['md5:' + part[k].id] = md5; }
+      });
+    } catch (e) { break; }
+  }
+  // สำรอง: อ่านไฟล์ผ่าน DriveApp ทีละรูป (ช้ากว่า จึงมีเวลาจำกัด กดตรวจซ้ำเพื่อทำต่อ)
+  todo = todo.filter(function (x) { return !x.m; });
+  for (let i = 0; i < todo.length && Date.now() - started < DUP_TIME_BUDGET_MS; i++) {
+    try {
+      todo[i].m = md5Hex_(DriveApp.getFileById(todo[i].id).getBlob().getBytes());
+      found['md5:' + todo[i].id] = todo[i].m;
+      cache.put('md5:' + todo[i].id, todo[i].m, 21600);
+    } catch (e) { /* ไฟล์ถูกลบ/ไม่มีสิทธิ์ */ }
+  }
+  try { cache.putAll(found, 21600); } catch (e) { /* ignore */ }
+  return need.filter(function (x) { return !x.m; }).length;
+}
+
+/** จัดกลุ่มรูปซ้ำ: MD5 ตรงกัน = ไฟล์เดียวกัน, dHash ใกล้กัน = รูปคล้ายกันมาก */
+function groupDuplicates_(images) {
+  const parent = images.map(function (_, i) { return i; });
+  function find(i) { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
+  function union(a, b) { parent[find(a)] = find(b); }
+  function bits(v) {
+    v -= (v >>> 1) & 0x55555555;
+    v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+    return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+  }
+
+  const byMd5 = {};
+  images.forEach(function (x, i) {
+    if (!x.m) return;
+    if (byMd5[x.m] === undefined) byMd5[x.m] = i; else union(i, byMd5[x.m]);
+  });
+
+  const hashed = [];
+  images.forEach(function (x, i) {
+    if (!x.d) return;
+    const hi = parseInt(x.d.slice(0, 8), 16) | 0, lo = parseInt(x.d.slice(8), 16) | 0;
+    const ones = bits(hi) + bits(lo);
+    // รูปเรียบมาก (จอดำ/กระดาษเปล่า) dHash แยกไม่ได้ → ไม่เทียบแบบคล้าย กันแจ้งผิด
+    if (ones >= 8 && ones <= 56) hashed.push({ i: i, hi: hi, lo: lo });
+  });
+  for (let a = 0; a < hashed.length; a++) {
+    for (let b = a + 1; b < hashed.length; b++) {
+      const n = bits(hashed[a].hi ^ hashed[b].hi);
+      if (n <= DUP_DHASH_DISTANCE && n + bits(hashed[a].lo ^ hashed[b].lo) <= DUP_DHASH_DISTANCE) union(hashed[a].i, hashed[b].i);
+    }
+  }
+
+  const sets = {};
+  images.forEach(function (x, i) { const root = find(i); (sets[root] = sets[root] || []).push(x); });
+  const groups = Object.keys(sets).map(function (k) { return sets[k]; })
+    .filter(function (list) { return list.length > 1; })
+    .map(function (list) {
+      const uniq = function (f) { const o = {}; list.forEach(function (x) { o[f(x)] = 1; }); return Object.keys(o).length; };
+      const teachers = uniq(function (x) { return x.name; });
+      const dates = uniq(function (x) { return x.date; });
+      return {
+        exact: !!list[0].m && uniq(function (x) { return x.m; }) === 1,
+        teachers: teachers,
+        dates: dates,
+        pairClass: teachers === 1 && dates === 1 && uniq(function (x) { return x.room; }) === 1
+          && uniq(function (x) { return x.period; }) === list.length,
+        items: list.map(function (x) { return { url: x.url, name: x.name, date: x.date, period: x.period, room: x.room }; })
+      };
+    });
+  const rank = function (g) { return (g.pairClass ? 0 : 100) + (g.teachers > 1 ? 40 : 0) + (g.dates > 1 ? 20 : 0) + (g.exact ? 10 : 0); };
+  groups.sort(function (a, b) { return rank(b) - rank(a); });
+  return { groups: groups.slice(0, DUP_MAX_GROUPS), truncated: groups.length > DUP_MAX_GROUPS };
+}
+
 // ================== รหัสครู ==================
 function adminResetPin(token, fullName) {
   requireAdmin_(token);
