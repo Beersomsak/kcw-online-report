@@ -1057,6 +1057,7 @@ function cleanFineHash_(v) {
 
 // ================== v1.20 ห้ามใช้รูปเดิมข้ามวัน ==================
 const REUSE_FINE_DISTANCE = 3; // บิตที่ต่างได้ จาก 256 บิต (เข้มงวด เพื่อไม่บล็อกรูปที่ถ่ายใหม่)
+const REUSE_MD5_BUDGET_MS = 15000; // v1.20.1 หา MD5 ของรูปเก่าได้ไม่เกิน 15 วิ ไม่ทันก็ข้าม (ไม่บล็อก)
 
 function hexDistance_(a, b) {
   let n = 0;
@@ -1080,6 +1081,8 @@ function samePhoto_(a, b) {
  * รูปใหม่เทียบกับทุกวันอื่น · รูปที่บันทึกไว้แล้วเทียบเฉพาะวันก่อนหน้า (ต้นฉบับจะไม่ถูกบล็อกเพราะมีคนละวันมาใช้ซ้ำ)
  */
 function assertPhotosNotReused_(fullName, dateStr, periods) {
+  // v1.20.1 ผู้ดูแลปลดล็อกวันที่ให้ครูรายบุคคล (แท็บ ล็อก/ปลดล็อก) = ข้ามการตรวจรูปซ้ำของวันนั้น ใช้เมื่อระบบบล็อกผิด
+  if (hasLockException_(fullName, dateStr)) return;
   const rooms = {};
   periods.forEach(function (p) { rooms[clean_(p.room)] = true; });
   const mine = [], others = [], byUrl = {};
@@ -1102,7 +1105,8 @@ function assertPhotosNotReused_(fullName, dateStr, periods) {
       mine.push({ period: p.period, room: clean_(p.room), no: p.keep.length + i + 1, print: print, earlierOnly: false });
     });
   });
-  fillMissingMd5_(others.concat(mine.filter(function (x) { return x.earlierOnly; }).map(function (x) { return x.print; })));
+  fillMissingMd5_(others.concat(mine.filter(function (x) { return x.earlierOnly; }).map(function (x) { return x.print; })),
+    REUSE_MD5_BUDGET_MS, false);
   mine.forEach(function (x) {
     const hit = others.filter(function (o) {
       return o.room === x.room && (!x.earlierOnly || o.date < dateStr) && samePhoto_(x.print, o);

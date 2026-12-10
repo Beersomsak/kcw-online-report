@@ -122,8 +122,12 @@ function adminFindDuplicateImages(token) {
   return { checked: images.length - unchecked, unchecked: unchecked, groups: result.groups, truncated: result.truncated };
 }
 
-/** รูปที่ส่งก่อน v1.19 ยังไม่มี MD5 → ถามจาก Drive (จำไว้ 6 ชม.) คืนจำนวนที่ยังหาไม่ได้ */
-function fillMissingMd5_(images) {
+/**
+ * รูปที่ส่งก่อน v1.19 ยังไม่มี MD5 → ถามจาก Drive (จำไว้ 6 ชม.) คืนจำนวนที่ยังหาไม่ได้
+ * budgetMs/allowBlob: หน้าผู้ดูแลใช้ค่าเริ่มต้น · ตอนครูบันทึก (v1.20.1) ใช้เวลาสั้นและไม่อ่านไฟล์ทั้งไฟล์ กันหน้าเว็บค้าง
+ */
+function fillMissingMd5_(images, budgetMs, allowBlob) {
+  const budget = budgetMs || DUP_TIME_BUDGET_MS;
   const cache = CacheService.getScriptCache();
   const need = images.filter(function (x) { return !x.m && x.id; });
   if (!need.length) return 0;
@@ -132,7 +136,7 @@ function fillMissingMd5_(images) {
   const cached = cache.getAll(need.map(function (x) { return 'md5:' + x.id; })) || {};
   let todo = need.filter(function (x) { x.m = cached['md5:' + x.id] || ''; return !x.m; });
   const token = fastDriveToken_();
-  for (let i = 0; token && i < todo.length && Date.now() - started < DUP_TIME_BUDGET_MS; i += 50) {
+  for (let i = 0; token && i < todo.length && Date.now() - started < budget; i += 50) {
     const part = todo.slice(i, i + 50);
     try {
       const res = UrlFetchApp.fetchAll(part.map(function (x) {
@@ -147,8 +151,8 @@ function fillMissingMd5_(images) {
     } catch (e) { break; }
   }
   // สำรอง: อ่านไฟล์ผ่าน DriveApp ทีละรูป (ช้ากว่า จึงมีเวลาจำกัด กดตรวจซ้ำเพื่อทำต่อ)
-  todo = todo.filter(function (x) { return !x.m; });
-  for (let i = 0; i < todo.length && Date.now() - started < DUP_TIME_BUDGET_MS; i++) {
+  todo = allowBlob === false ? [] : todo.filter(function (x) { return !x.m; });
+  for (let i = 0; i < todo.length && Date.now() - started < budget; i++) {
     try {
       todo[i].m = md5Hex_(DriveApp.getFileById(todo[i].id).getBlob().getBytes());
       found['md5:' + todo[i].id] = todo[i].m;
