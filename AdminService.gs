@@ -272,8 +272,9 @@ function buildDailySummary_(dateStr) {
     const g = depts[t.dept] = depts[t.dept] || { dept: t.dept, teachers: 0, done: 0, draft: 0, missing: 0, periods: 0, present: 0, absent: 0, sick: 0, leave: 0 };
     g.teachers++; totals.teachers++;
     if (c.s === 'DONE') { g.done++; totals.done++; }
-    else if (c.s === 'DRAFT') { g.draft++; totals.draft++; drafts.push({ name: t.name, dept: t.dept, saved: c.saved, total: c.total }); }
-    else { g.missing++; totals.missing++; missing.push({ name: t.name, dept: t.dept, total: c.total }); }
+    const note = c.sub ? 'มีครูสอนแทน' : ''; // v1.22
+    if (c.s === 'DRAFT') { g.draft++; totals.draft++; drafts.push({ name: t.name, dept: t.dept, saved: c.saved, total: c.total, note: note }); }
+    else if (c.s !== 'DONE') { g.missing++; totals.missing++; missing.push({ name: t.name, dept: t.dept, total: c.total, note: note }); }
   });
 
   // จำนวนนักเรียน/รูปแบบ นับเฉพาะรายงานที่ส่งฉบับสมบูรณ์

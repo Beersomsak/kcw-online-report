@@ -24,6 +24,7 @@ function createOnlinePdf_(data) {
       period: p.period, subjectCode: p.subjectCode, subjectName: p.subjectName,
       classRoom: p.classRoom, mode: normalizeModes_(p.mode).join(', '), counts: c,
       trip: p.trip ? { students: Number(p.trip.students) || 0, province: p.trip.province } : null,
+      substitute: p.trip ? '' : (p.substitute || ''),
       modeList: normalizeModes_(p.mode).map(function (m) {
         const c = { 'On Line': ['#1e40af', '#dbeafe', '#93c5fd'], 'On Hand': ['#166534', '#dcfce7', '#86efac'], 'On Demand': ['#6b21a8', '#f3e8ff', '#d8b4fe'] }[m] || ['#1e40af', '#dbeafe', '#93c5fd'];
         return { name: m, color: c[0], bg: c[1], line: c[2] };
@@ -40,6 +41,8 @@ function createOnlinePdf_(data) {
     dateLabel: data.dateLabel,
     department: data.department,
     fullName: data.fullName,
+    leave: data.leave || '',
+    leaveSub: !!data.leaveSub, // v1.22 ครูลา มีครูสอนแทนเป็นผู้กรอก
     periods: periods,
     totals: totals,
     // % มาเรียน คิดเฉพาะคาบที่มีการสอน (คาบไปทัศนศึกษาไม่นับ)

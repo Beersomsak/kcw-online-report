@@ -125,13 +125,13 @@
     <td class="miss" bgcolor="#fff1f2">
       <b class="bad">ยังไม่ส่ง (<?= d.s.missing.length ?> คน)</b>
       <ol style="margin:3px 0 0 18px; padding:0;">
-      <? d.s.missing.forEach(function (m) { ?><li><?= m.name ?> <span style="color:#64748b">· <?= m.dept ?> · <?= m.total ?> คาบ</span></li><? }); ?>
+      <? d.s.missing.forEach(function (m) { ?><li><?= m.name ?> <span style="color:#64748b">· <?= m.dept ?> · <?= m.total ?> คาบ<?= m.note ? ' · ' + m.note : '' ?></span></li><? }); ?>
       </ol>
     </td>
     <td class="draft" bgcolor="#fff7ed">
       <b style="color:#c2410c">กรอกค้าง/ร่าง (<?= d.s.drafts.length ?> คน)</b>
       <ol style="margin:3px 0 0 18px; padding:0;">
-      <? d.s.drafts.forEach(function (m) { ?><li><?= m.name ?> <span style="color:#64748b">· <?= m.dept ?> · <?= m.saved ?>/<?= m.total ?> คาบ</span></li><? }); ?>
+      <? d.s.drafts.forEach(function (m) { ?><li><?= m.name ?> <span style="color:#64748b">· <?= m.dept ?> · <?= m.saved ?>/<?= m.total ?> คาบ<?= m.note ? ' · ' + m.note : '' ?></span></li><? }); ?>
       </ol>
     </td>
   </tr></table>

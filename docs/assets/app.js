@@ -677,9 +677,12 @@ function renderOnline() {
   $('#on-day-label').textContent = `${d.dateLabel} · ${d.fullName}`;
   // v1.21 วันลา: แจ้งว่าไม่ต้องรายงาน (ไม่ห้ามบันทึก เผื่อบันทึกการลาผิด)
   $('#on-leave-note').classList.toggle('hidden', !d.leave);
-  $('#on-leave-note').innerHTML = d.leave ? `🤱 <b>วันนี้ท่านอยู่ระหว่าง${esc(d.leave)} ไม่ต้องรายงานในระบบ</b><br>ถ้าข้อมูลการลาไม่ถูกต้อง กรุณาแจ้งผู้ดูแลระบบ` : '';
+  $('#on-leave-note').innerHTML = !d.leave ? '' : d.leaveSub
+    ? `🤱 <b>${esc(d.fullName)} ${esc(d.leave)} · มีครูสอนแทน</b><br>ครูผู้สอนแทนกรอกรายงานในชื่อนี้ให้ครบทุกคาบ และ<b>ระบุชื่อครูผู้สอนแทนในแต่ละคาบ</b> (พิมพ์ลงใน PDF)`
+    : `🤱 <b>วันนี้ท่านอยู่ระหว่าง${esc(d.leave)} ไม่ต้องรายงานในระบบ</b><br>ถ้าข้อมูลการลาไม่ถูกต้อง กรุณาแจ้งผู้ดูแลระบบ`;
 
-  $('#on-periods').innerHTML = d.periods.map((p, idx) => periodCardHtml(p, idx)).join('');
+  $('#on-periods').innerHTML = d.periods.map((p, idx) => periodCardHtml(p, idx)).join('') + (d.leaveSub
+    ? `<datalist id="sub-teachers">${S.init.teachers.filter(t => t.dept === d.department && t.name !== d.fullName).map(t => `<option value="${esc(t.name)}">`).join('')}</datalist>` : '');
   d.periods.forEach((p, idx) => { if (!p.trip) { renderPeriodImages(idx); updateTotal(idx); } updateCardStatus(idx); });
   updateProgress();
 
@@ -716,6 +719,10 @@ function periodCardHtml(p, idx) {
       </div>
       <div id="pbadge-${idx}" class="shrink-0"></div>
     </div>
+
+    ${S.online.leaveSub ? `
+    <label class="field mt-4"><span class="subhead"><span class="dot">✎</span>ครูผู้สอนแทนคาบนี้</span>
+      <input type="text" list="sub-teachers" maxlength="100" class="input" data-idx="${idx}" data-field="substitute" value="${esc(p.substitute || '')}" placeholder="พิมพ์/เลือกชื่อครูผู้สอนแทน" ${dis}></label>` : ''}
 
     <div class="mt-4">
       <div class="subhead"><span class="dot">1</span>จำนวนนักเรียน (คน)</div>
@@ -874,6 +881,7 @@ function validatePeriod(idx) {
   if (!p.modes.length) { errs.push('รูปแบบการจัดการเรียนการสอน (อย่างน้อย 1 แบบ)'); $('#pmode-' + idx).classList.add('invalid-group'); }
   const { onlineMin, onlineMax } = S.init.limits;
   if (p.images.length < onlineMin || p.images.length > onlineMax) errs.push(`รูปภาพประกอบ ${onlineMin}–${onlineMax} รูป (ตอนนี้ ${p.images.length} รูป)`);
+  if (S.online.leaveSub && !String(p.substitute || '').trim()) { errs.push('ชื่อครูผู้สอนแทน'); $('[data-field="substitute"]', card).classList.add('invalid'); }
   return errs;
 }
 
@@ -882,6 +890,7 @@ function periodPayload(p) {
     period: p.period,
     present: p.present, absent: p.absent, sick: p.sick, leave: p.leave,
     modes: p.modes,
+    substitute: String(p.substitute || '').trim(),
     keepImages: p.images.filter(i => i.kind === 'existing').map(i => i.src),
     newImages: p.images.filter(i => i.kind === 'new').map(i => i.src),
     newHashes: p.images.filter(i => i.kind === 'new').map(i => i.dh || ''),
@@ -1239,7 +1248,7 @@ function renderTracking() {
   $('#trk-body').innerHTML = rows.map(r => `<tr>
       <td class="sticky-col">
         <div class="font-semibold text-[.85rem] leading-tight truncate" title="${esc(r.name)}">${esc(r.name)}</div>
-        <div class="text-[.7rem] text-slate-400 truncate">${esc(r.dept)}</div>
+        <div class="text-[.7rem] text-slate-400 truncate">${esc(r.dept)}${r.sub ? ' · <span class="text-violet-600">มีครูสอนแทน</span>' : ''}</div>
       </td>
       ${r.cells.map((c, j) => `<td class="c">${trackCell(c, T.dates[j])}</td>`).join('')}
       <td class="rate" style="color:${rateColor(r.st.rate)}">${r.st.rate == null ? '–' : r.st.rate + '%'}</td>

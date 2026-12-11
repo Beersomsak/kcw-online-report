@@ -109,7 +109,8 @@ function adminRemoveLockException(token, name, date) {
 }
 
 // ================== v1.21 ครูลา (ไม่ต้องรายงาน) ==================
-// Script Property TEACHER_LEAVES: [{ name, type, from, to, at }] · ประเภทการลาส่งให้เฉพาะผู้ดูแลและครูเจ้าของชื่อ
+// Script Property TEACHER_LEAVES: [{ name, type, from, to, sub, at }]
+// v1.22 sub = true → มีครูสอนแทนกรอกรายงานในชื่อครูที่ลา (ยังต้องรายงานตามปกติ) · ประเภทการลาส่งให้เฉพาะผู้ดูแลและครูเจ้าของชื่อ
 const LEAVE_PROP = 'TEACHER_LEAVES';
 const LEAVE_TYPES = { MATERNITY: 'ลาคลอด', PATERNITY: 'ลาช่วยภริยาดูแลบุตร', OTHER: 'ลาอื่น ๆ' };
 
@@ -129,7 +130,7 @@ function saveTeacherLeaves_(list) {
   PropertiesService.getScriptProperties().setProperty(LEAVE_PROP, json);
 }
 
-function adminAddLeave(token, name, type, from, to) {
+function adminAddLeave(token, name, type, from, to, sub) {
   requireAdmin_(token);
   name = clean_(name);
   if (!findTeacher_(name)) throw new Error('ไม่พบชื่อครู: ' + name);
@@ -140,10 +141,10 @@ function adminAddLeave(token, name, type, from, to) {
   let list;
   withLock_(function () {
     list = getTeacherLeaves_().filter(function (x) { return !(sameName_(x.name, name) && x.from === from && x.to === to); });
-    list.push({ name: name, type: type, from: from, to: to, at: nowStr_() });
+    list.push({ name: name, type: type, from: from, to: to, sub: sub === true, at: nowStr_() });
     saveTeacherLeaves_(list);
   });
-  adminLog_('ADD_LEAVE', name + ' | ' + LEAVE_TYPES[type] + ' | ' + from + ' ถึง ' + to);
+  adminLog_('ADD_LEAVE', name + ' | ' + LEAVE_TYPES[type] + (sub === true ? ' (มีครูสอนแทน)' : '') + ' | ' + from + ' ถึง ' + to);
   return { leaves: list };
 }
 

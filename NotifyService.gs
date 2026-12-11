@@ -21,8 +21,8 @@ function buildReminderText_(dateStr, includeDraft, webUrl) {
   const t = sum.totals;
   lines.push('✅ ส่งแล้ว ' + t.done + '/' + t.teachers + ' คน (' + (t.teachers ? Math.round(t.done * 100 / t.teachers) : 0) + '%)');
 
-  const pending = sum.missing.map(function (m) { return { name: m.name, dept: m.dept, note: '' }; });
-  if (includeDraft) sum.drafts.forEach(function (m) { pending.push({ name: m.name, dept: m.dept, note: 'ร่าง ' + m.saved + '/' + m.total + ' คาบ' }); });
+  const pending = sum.missing.map(function (m) { return { name: m.name, dept: m.dept, note: m.note || '' }; });
+  if (includeDraft) sum.drafts.forEach(function (m) { pending.push({ name: m.name, dept: m.dept, note: 'ร่าง ' + m.saved + '/' + m.total + ' คาบ' + (m.note ? ' · ' + m.note : '') }); });
 
   if (!pending.length) {
     lines.push('🎉 ครูทุกคนที่มีคาบสอนส่งรายงานครบแล้ว ขอบคุณครับ/ค่ะ');

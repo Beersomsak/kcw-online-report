@@ -45,7 +45,7 @@ const HEADERS = {
   Timetable: ['Full_Name', 'Day_Of_Week', 'Period', 'Subject_Code', 'Subject_Name', 'Class_Room'],
   Online_Reports: ['Report_ID', 'Report_Date', 'Department', 'Full_Name', 'Period', 'Subject_Code',
     'Subject_Name', 'Class_Room', 'Present_Count', 'Absent_Count', 'Sick_Count', 'Leave_Count',
-    'Teaching_Mode', 'Image_URLs', 'Period_Status', 'Report_Status', 'PDF_URL', 'Updated_At', 'Trip_Count', 'Image_Hashes']
+    'Teaching_Mode', 'Image_URLs', 'Period_Status', 'Report_Status', 'PDF_URL', 'Updated_At', 'Trip_Count', 'Image_Hashes', 'Substitute_Name']
 };
 
 /** คอลัมน์ที่ต้องเก็บเป็นข้อความล้วน (กัน Sheets แปลง 2026-12-09 / 1/2 เป็นวันที่) */
@@ -260,6 +260,7 @@ function buildOnlineReportData_(dateStr, fullName) {
       mode: e ? normalizeModes_(e.Teaching_Mode).join(', ') : '',
       modes: e ? normalizeModes_(e.Teaching_Mode) : [],
       images: e ? parseUrlList_(e.Image_URLs) : [],
+      substitute: e ? clean_(e.Substitute_Name) : '',
       updatedAt: e ? clean_(e.Updated_At) : ''
     };
   });
@@ -272,6 +273,7 @@ function buildOnlineReportData_(dateStr, fullName) {
 
   return {
     leave: leave ? LEAVE_TYPES[leave.type] || 'ลา' : '',
+    leaveSub: !!(leave && leave.sub), // v1.22 ครูสอนแทนกรอกในชื่อครูท่านนี้
     date: dateStr,
     dayName: dayName,
     dateLabel: thaiDateLabel_(dateStr),
@@ -322,6 +324,8 @@ function saveOnlinePeriods_(p, list) {
   const dayName = thaiDayName_(p.date);
   const dayTT = getTimetableFor_(fullName, dayName);
   const seen = {};
+  const subLeave = findLeave_(getTeacherLeaves_(), fullName, p.date);
+  const needSub = !!(subLeave && subLeave.sub); // v1.22 ต้องระบุชื่อครูผู้สอนแทนทุกคาบ
 
   // 1) ตรวจข้อมูลทุกคาบก่อน (ผิดคาบไหน แจ้งคาบนั้น ยังไม่อัปโหลดอะไร)
   const items = list.map(function (x) {
@@ -352,7 +356,9 @@ function saveOnlinePeriods_(p, list) {
       }
       const newHashes = (Array.isArray(x.newHashes) ? x.newHashes : []).map(cleanDHash_);
       const newFine = (Array.isArray(x.newFine) ? x.newFine : []).map(cleanFineHash_);
-      return { period: period, counts: counts, modes: modes, tt: tt, keep: keep, newImages: newImages, newHashes: newHashes, newFine: newFine };
+      const substitute = clean_(x.substitute).slice(0, 100);
+      if (needSub && !substitute) throw new Error('กรุณาระบุชื่อครูผู้สอนแทน');
+      return { period: period, counts: counts, modes: modes, tt: tt, keep: keep, newImages: newImages, newHashes: newHashes, newFine: newFine, substitute: substitute };
     } catch (e) {
       throw new Error(pre + String(e.message || e).replace(/^Error:\s*/, ''));
     }
@@ -393,6 +399,7 @@ function saveOnlinePeriods_(p, list) {
     withLock_(function () {
       const sh = getSheet_(SHEET.ONLINE);
       ensureHeader_(sh, 'Image_Hashes');
+      if (items.some(function (it) { return it.substitute; })) ensureHeader_(sh, 'Substitute_Name');
       const rows = readTeacherDayRows_(sh, p.date, fullName); // v1.17 อ่านเฉพาะแถวของครู/วันนี้ (lock สั้นลง)
       if (rows.some(function (r) { return clean_(r.Report_Status) === 'COMPLETED'; })) {
         throw new Error('รายงานวันนี้ถูกส่งฉบับสมบูรณ์แล้ว ไม่สามารถแก้ไขได้');
@@ -425,6 +432,7 @@ function saveOnlinePeriods_(p, list) {
           Teaching_Mode: it.modes.join(', '),
           Image_URLs: JSON.stringify(it.finalUrls),
           Image_Hashes: JSON.stringify(prints),
+          Substitute_Name: it.substitute,
           Period_Status: 'SAVED_DRAFT',
           Report_Status: 'DRAFT',
           PDF_URL: '',
@@ -567,6 +575,7 @@ function getTrackingData() {
   const rows = maps.teachers.map(function (t) {
     return {
       name: t.name, dept: t.dept,
+      sub: maps.leaves.some(function (x) { return x.sub && sameName_(x.name, t.name); }),
       cells: dates.map(function (d) { return dayCellStatus_(maps, t.name, d, today); })
     };
   });
@@ -610,11 +619,15 @@ function dayCellStatus_(maps, name, d, today) {
   const o = maps.online[key];
   let s;
   if (o && o.completed) s = 'DONE';
-  else if (total && findLeave_(maps.leaves, name, d.value)) s = 'LEAVE'; // v1.21 ลา → ไม่ต้องรายงาน
+  const lv = total ? findLeave_(maps.leaves, name, d.value) : null;
+  if (s) { /* DONE */ }
+  else if (lv && !lv.sub) s = 'LEAVE'; // v1.21 ลา → ไม่ต้องรายงาน (v1.22 ลาแบบมีครูสอนแทน ยังต้องรายงาน)
   else if (o) s = 'DRAFT';
   else if (!total) s = 'NONE';
   else s = d.value > today ? 'UPCOMING' : 'MISSING';
-  return { s: s, saved: o ? o.saved : 0, total: total };
+  const c = { s: s, saved: o ? o.saved : 0, total: total };
+  if (lv && lv.sub) c.sub = 1; // v1.22 ครูลา มีครูสอนแทนกรอก
+  return c;
 }
 
 function todayStr_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }

@@ -155,7 +155,7 @@
     <!-- ===== ครูลา ===== -->
     <div data-adm-pane="leave" class="hidden space-y-4">
       <div class="card p-4 sm:p-6">
-        <p class="text-sm text-slate-600 mb-3">ครูในช่วงลา <b>ไม่ต้องรายงาน</b>: ไม่นับว่าค้างส่ง และไม่อยู่ในข้อความแจ้งเตือน · หน้าติดตามแสดงเพียง "ลา" ไม่แสดงประเภท</p>
+        <p class="text-sm text-slate-600 mb-3">ค่าเริ่มต้น: ครูในช่วงลา <b>ไม่ต้องรายงาน</b> (ไม่นับว่าค้างส่ง · ไม่อยู่ในข้อความแจ้งเตือน · หน้าติดตามแสดงเพียง "ลา") · ถ้าติ๊ก <b>มีครูสอนแทน</b> ยังต้องรายงานครบทุกคาบตามปกติ</p>
         <div class="grid md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] gap-3 items-end">
           <label class="field"><span class="field-label">ครู</span><select id="adm-v-name" class="input"></select></label>
           <label class="field"><span class="field-label">ประเภท</span><select id="adm-v-type" class="input">
@@ -164,6 +164,8 @@
           <label class="field"><span class="field-label">ถึง</span><select id="adm-v-to" class="input"></select></label>
           <button id="adm-v-add" class="btn-primary">＋ บันทึกการลา</button>
         </div>
+        <label class="flex items-start gap-2 mt-3 text-sm cursor-pointer select-none"><input id="adm-v-sub" type="checkbox" class="w-4 h-4 mt-0.5 accent-violet-600">
+          <span><b>มีครูสอนแทน (ยังต้องรายงาน)</b> — ครูในกลุ่มสาระเข้าสอนแทนและกรอกรายงานในชื่อครูท่านนี้ทุกคาบ · ระบบให้ระบุชื่อครูผู้สอนแทนรายคาบ และพิมพ์หมายเหตุการลาใน PDF</span></label>
         <div id="adm-v-list" class="mt-4"></div>
       </div>
     </div>
@@ -391,9 +393,9 @@ function admRenderDaily(s) {
       </table></div></div>
     <div class="grid md:grid-cols-3 gap-4 mt-4">
       <div class="card p-4"><div class="font-head font-semibold text-red-700 mb-2">ยังไม่ส่ง (${s.missing.length})</div>
-        <div class="text-sm">${list(s.missing, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${esc(m.dept)}</span></li>`)}</div></div>
+        <div class="text-sm">${list(s.missing, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${esc(m.dept)}${m.note ? ' · ' + esc(m.note) : ''}</span></li>`)}</div></div>
       <div class="card p-4"><div class="font-head font-semibold text-amber-700 mb-2">กรอกค้าง (${s.drafts.length})</div>
-        <div class="text-sm">${list(s.drafts, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${m.saved}/${m.total} คาบ</span></li>`)}</div></div>
+        <div class="text-sm">${list(s.drafts, m => `<li>${esc(m.name)} <span class="text-slate-400">· ${m.saved}/${m.total} คาบ${m.note ? ' · ' + esc(m.note) : ''}</span></li>`)}</div></div>
       <div class="card p-4"><div class="font-head font-semibold text-brand-900 mb-2">รูปแบบการสอน</div>
         <div class="text-sm space-y-1">${Object.keys(s.modes).map(m => `<div class="flex justify-between"><span>${esc(m)}</span><b>${s.modes[m]} คาบ (${pct(s.modes[m], modeTotal)}%)</b></div>`).join('')}
           </div></div>
@@ -511,8 +513,8 @@ function admRenderLeaves() {
   const label = v => (ADM.data.dates.find(d => d.value === v) || { label: v }).label;
   const rows = ADM.data.leaves || [];
   $('#adm-v-list').innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-sm">
-    <thead class="bg-slate-100"><tr><th class="th">ครู</th><th class="th">ประเภท</th><th class="th">ช่วงลา</th><th class="th"></th></tr></thead><tbody>
-    ${rows.map((x, i) => `<tr><td class="td font-medium">${esc(x.name)}</td><td class="td">${esc(types[x.type] || x.type)}</td><td class="td text-slate-600">${esc(label(x.from))} – ${esc(label(x.to))}</td>
+    <thead class="bg-slate-100"><tr><th class="th">ครู</th><th class="th">ประเภท</th><th class="th">การรายงาน</th><th class="th">ช่วงลา</th><th class="th"></th></tr></thead><tbody>
+    ${rows.map((x, i) => `<tr><td class="td font-medium">${esc(x.name)}</td><td class="td">${esc(types[x.type] || x.type)}</td><td class="td">${x.sub ? '<span class="badge purple">ครูสอนแทนกรอก</span>' : '<span class="badge gray">ไม่ต้องรายงาน</span>'}</td><td class="td text-slate-600">${esc(label(x.from))} – ${esc(label(x.to))}</td>
       <td class="td text-right"><button class="btn-sm red" data-v-del="${i}">ลบ</button></td></tr>`).join('')}
     </tbody></table></div>` : '<p class="text-sm text-slate-400">ยังไม่มีรายการลา</p>';
 }
@@ -531,7 +533,7 @@ async function admApplyLeaves(loadingText, fn, ...args) {
 async function admAddLeave() {
   const name = $('#adm-v-name').value;
   if (!name) return toast.fire({ icon: 'warning', title: 'เลือกครูก่อน' });
-  if (await admApplyLeaves('กำลังบันทึกการลา...', 'adminAddLeave', name, $('#adm-v-type').value, $('#adm-v-from').value, $('#adm-v-to').value)) {
+  if (await admApplyLeaves('กำลังบันทึกการลา...', 'adminAddLeave', name, $('#adm-v-type').value, $('#adm-v-from').value, $('#adm-v-to').value, $('#adm-v-sub').checked)) {
     toast.fire({ icon: 'success', title: `บันทึกการลาของ ${name} แล้ว` });
   }
 }
